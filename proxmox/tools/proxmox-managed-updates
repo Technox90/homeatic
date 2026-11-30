@@ -12,6 +12,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 
 CONF = pathlib.Path("/root/.config/proxmox-auto-updater/proxmox-updates.json")
@@ -604,54 +605,94 @@ fi
 echo "IPv6 $addr auf $iface aktiv und für den nächsten Start gespeichert"
 """
 
-# NetworkManager guests (e.g. HAOS) use the active profile identified by net0 MAC.
-# Reapply, never down/up; only add an address to an existing auto/SLAAC profile.
-IPV6_NM_SCRIPT = r"""set -eu
-mac=$1
-addr=$2
-command -v nmcli >/dev/null
-iface=
-for file in /sys/class/net/*/address; do
-    if [ "$(cat "$file")" = "$mac" ]; then
-        test -z "$iface"
-        iface=$(basename "$(dirname "$file")")
-    fi
-done
-test -n "$iface"
-uuid=$(nmcli -t -f UUID,DEVICE connection show --active | awk -F: -v i="$iface" '$2==i {print $1}')
-test -n "$uuid"
-test "$(printf '%s\n' "$uuid" | wc -l)" = 1
-test "$(nmcli -g ipv6.method connection show uuid "$uuid")" = auto || {
-    echo "IPv6-Profil nicht auto; manuell konfigurieren"; exit 1;
-}
-configured() {
-    nmcli -g ipv6.addresses connection show uuid "$uuid" | tr ',' '\n' |
-        awk -v a="$addr" '$1==a {found=1} END {exit !found}'
-}
-active() {
-    ip -o -6 addr show dev "$iface" |
-        awk -v a="$addr" '$4==a && !/tentative|dadfailed/ {found=1} END {exit !found}'
-}
-if configured && active; then echo "IPv6 $addr bereits aktiv"; exit 0; fi
-added=0
-if ! configured; then
-    nmcli connection modify uuid "$uuid" +ipv6.addresses "$addr"
-    added=1
-fi
-if nmcli device reapply "$iface"; then
-    i=0
-    while [ "$i" -lt 10 ]; do
-        if active; then echo "IPv6 $addr aktiv und gespeichert"; exit 0; fi
-        i=$((i+1)); sleep 1
-    done
-fi
-if [ "$added" = 1 ]; then
-    nmcli connection modify uuid "$uuid" -ipv6.addresses "$addr" || true
-    nmcli device reapply "$iface" || true
-fi
-echo "IPv6 nicht bestätigt; VM-Netzwerkprofil manuell prüfen"
-exit 1
-"""
+# V183: one QGA command per operation, as with the tested HAOS CLI.
+# Never run a shell program through guest-exec, restart a guest or force
+# connection down/up. A timeout is a manual warning, not a reason to retry a write.
+def ipv6_qga_command(gid, *args):
+    return subprocess.run(
+        ["qm", "guest", "cmd", str(gid), *args],
+        check=True, timeout=15, capture_output=True, text=True,
+    ).stdout
+
+def ipv6_qga_exec(gid, *args):
+    raw = subprocess.run(
+        ["qm", "guest", "exec", str(gid), "--", *args],
+        check=True, timeout=35, capture_output=True, text=True,
+    ).stdout
+    reply = json.loads(raw)
+    if not reply.get("exited") or reply.get("exitcode") != 0 or reply.get("out-truncated"):
+        raise ValueError((reply.get("err-data") or reply.get("out-data") or
+                          "QGA-Befehl fehlgeschlagen oder Ausgabe unvollständig").strip())
+    return reply.get("out-data", "")
+
+def ipv6_vm_interface(gid, mac):
+    ipv6_qga_command(gid, "ping")
+    interfaces = json.loads(ipv6_qga_command(gid, "network-get-interfaces"))
+    matches = [item["name"] for item in interfaces
+               if item.get("hardware-address", "").lower() == mac.lower()]
+    if len(matches) != 1 or not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,14}", matches[0]):
+        raise ValueError("Gast-Netzwerkinterface nicht eindeutig")
+    return matches[0]
+
+def ipv6_vm_active(gid, iface, addr):
+    desired = ipaddress.IPv6Interface(addr)
+    for line in ipv6_qga_exec(gid, "ip", "-o", "-6", "addr", "show", "dev", iface).splitlines():
+        fields = line.split()
+        if "inet6" not in fields:
+            continue
+        index = fields.index("inet6")
+        if index + 1 >= len(fields):
+            continue
+        if ipaddress.IPv6Interface(fields[index + 1]) != desired:
+            continue
+        if "dadfailed" in fields:
+            raise ValueError("IPv6-DAD fehlgeschlagen; Adresskonflikt prüfen")
+        if "tentative" not in fields:
+            return True
+    return False
+
+def ipv6_vm_addresses(gid, uuid):
+    output = ipv6_qga_exec(gid, "nmcli", "-g", "ipv6.addresses",
+                          "connection", "show", "uuid", uuid).strip()
+    return {ipaddress.IPv6Interface(value.strip()) for value in re.split(r"[\n,;]+", output)
+            if value.strip() not in ("", "--")}
+
+def ipv6_vm_sync(gid, mac, addr):
+    iface = ipv6_vm_interface(gid, mac)
+    active_profiles = ipv6_qga_exec(gid, "nmcli", "-t", "-f", "UUID,DEVICE",
+                                   "connection", "show", "--active")
+    profiles = [line.split(":", 1)[0] for line in active_profiles.splitlines()
+                if line.partition(":")[2] == iface]
+    if len(profiles) != 1 or not re.fullmatch(
+            r"[0-9a-fA-F]{8}(?:-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", profiles[0]):
+        raise ValueError("Aktives NetworkManager-Profil nicht eindeutig")
+    uuid = profiles[0]
+    method = ipv6_qga_exec(gid, "nmcli", "-g", "ipv6.method", "connection",
+                          "show", "uuid", uuid).strip()
+    if method != "auto":
+        raise ValueError("IPv6-Profil nicht auto; bestehende Konfiguration bleibt unverändert")
+    desired = ipaddress.IPv6Interface(addr)
+    stored = ipv6_vm_addresses(gid, uuid)
+    active = ipv6_vm_active(gid, iface, addr)
+    if desired in stored and active:
+        return f"IPv6 {addr} bereits aktiv und gespeichert"
+    if desired not in stored:
+        ipv6_qga_exec(gid, "nmcli", "connection", "modify", "uuid", uuid,
+                      "+ipv6.addresses", addr)
+        if desired not in ipv6_vm_addresses(gid, uuid):
+            raise ValueError("IPv6-Adresse nach Speichern nicht im Profil")
+    if not active:
+        ipv6_qga_exec(gid, "nmcli", "device", "reapply", iface)
+    # DAD can still be in progress immediately after a successful reapply.
+    for attempt in range(6):
+        if ipv6_vm_active(gid, iface, addr):
+            if desired not in ipv6_vm_addresses(gid, uuid):
+                raise ValueError("IPv6-Adresse nicht dauerhaft im Profil")
+            return f"IPv6 {addr} aktiv und gespeichert"
+        if attempt < 5:
+            time.sleep(2)
+    raise ValueError("IPv6 nicht aktiv; Profil erhalten, Gast manuell prüfen")
+
 
 def ipv6_load():
     safe_file(IPV6_CONF)
@@ -681,10 +722,7 @@ def ipv6_sync(cfg):
                 elif kind == "CT":
                     result = ipv6_output(["pct", "exec", str(gid), "--", "sh", "-c", IPV6_UNIT_SCRIPT, "ipv6", iface, addr])
                 else:
-                    reply = json.loads(ipv6_output(["qm", "guest", "exec", str(gid), "--timeout", "45", "--", "sh", "-c", IPV6_NM_SCRIPT, "ipv6", mac, addr]))
-                    if not reply.get("exited") or reply.get("exitcode") != 0:
-                        raise ValueError((reply.get("out-data") or reply.get("err-data") or "Guest Agent / NetworkManager nicht verfügbar").strip())
-                    result = reply.get("out-data", "")
+                    result = ipv6_vm_sync(gid, mac, addr)
                 report("INFO", f"{kind} {gid}: " + result.strip().splitlines()[-1])
             except (subprocess.SubprocessError, OSError, ValueError, IndexError) as exc:
                 detail = getattr(exc, "stdout", "") or getattr(exc, "stderr", "") or str(exc)
@@ -700,8 +738,21 @@ def ipv6_cli(args):
         if not IPV6_CONF.exists():
             return 0
         return ipv6_sync(ipv6_load())
-    if len(args) != 4 or args[0] not in ("--ipv6-plan", "--ipv6-apply"):
-        raise ValueError("Aufruf: proxmox-managed-updates --ipv6-plan|--ipv6-apply ULA/64 BRIDGE HOST-ID")
+    if len(args) == 3 and args[0] == "--ipv6-install-address":
+        # Read-only keyfile generation for a new HAOS image. Never use a
+        # configuration from another bridge or automatically resume a pause.
+        if not IPV6_CONF.exists():
+            return 0
+        cfg = ipv6_load()
+        if args[2] != cfg["bridge"]:
+            return 0
+        if int(args[1]) == cfg["host_id"]:
+            raise ValueError("Gast-ID kollidiert mit IPv6-Host-ID")
+        ipv6_targets(cfg)
+        print(ipv6_address(cfg, args[1]))
+        return 0
+    if len(args) != 4 or args[0] not in ("--ipv6-plan", "--ipv6-apply", "--ipv6-save"):
+        raise ValueError("Aufruf: proxmox-managed-updates --ipv6-plan|--ipv6-apply|--ipv6-save ULA/64 BRIDGE HOST-ID")
     cfg = ipv6_config(*args[1:])
     if args[0] == "--ipv6-plan":
         ipv6_plan(cfg)
@@ -719,6 +770,9 @@ def ipv6_cli(args):
         with os.fdopen(fd, "w") as handle:
             json.dump(cfg, handle)
             handle.write("\n")
+    if args[0] == "--ipv6-save":
+        report("INFO", "IPv6-Konfiguration gespeichert; Aktivierung während Installation")
+        return 0
     return ipv6_sync(cfg)
 
 
