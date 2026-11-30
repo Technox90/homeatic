@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Opt-in updates of existing Proxmox-managed files. No guest creation or reset."""
 import datetime
+import fcntl
+import ipaddress
 import json
 import os
 import pathlib
@@ -475,6 +477,250 @@ def install_monitor_timer(master):
         run(["systemctl","restart","proxmox-installer-monitor.timer"],capture_output=True)
         report("UPDATED","Installer-Monitor: feste 5-Minuten-Intervalle")
 
+
+# V182: opt-in ULA on one local bridge; never change IPv4, gateways or DNS.
+IPV6_CONF = CONF.parent / "local-ipv6.json"
+
+def ipv6_config(prefix, bridge, host_id):
+    network = ipaddress.IPv6Network(prefix, strict=True)
+    if network.prefixlen != 64 or not network.subnet_of(ipaddress.IPv6Network("fd00::/8")):
+        raise ValueError("Ein lokales fd00::/8-ULA-Präfix mit /64 angeben")
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,14}", bridge):
+        raise ValueError("Ungültige Bridge")
+    if not re.fullmatch(r"[1-9][0-9]{0,8}", str(host_id)):
+        raise ValueError("Ungültige Host-ID")
+    return {"prefix": str(network), "bridge": bridge, "host_id": int(host_id)}
+
+def ipv6_address(cfg, guest_id):
+    if not re.fullmatch(r"[1-9][0-9]{0,8}", str(guest_id)):
+        raise ValueError("Ungültige Gast-ID")
+    network = ipaddress.IPv6Network(cfg["prefix"])
+    # Decimal ID digits are retained as a hexadecimal IPv6 suffix (103 -> ::103).
+    return str(network.network_address + int(str(guest_id), 16)) + "/64"
+
+def ipv6_output(args):
+    return run(args, capture_output=True, text=True).stdout
+
+def ipv6_targets(cfg):
+    # A single-node scope avoids duplicate host suffixes across clusters.
+    nodes = json.loads(ipv6_output(["pvesh", "get", "/nodes", "--output-format", "json"]))
+    if len(nodes) != 1:
+        raise ValueError("IPv6-Automatik unterstützt nur Einzelknoten; Cluster manuell konfigurieren")
+    bridge = cfg["bridge"]
+    ipv6_output(["ip", "link", "show", "dev", bridge])
+    targets = [("host", cfg["host_id"], "running", bridge, "")]
+    for kind, tool, status_col in (("CT", "pct", 1), ("VM", "qm", 2)):
+        for line in ipv6_output([tool, "list"]).splitlines()[1:]:
+            parts = line.split()
+            if len(parts) <= status_col or not parts[0].isdigit():
+                continue
+            guest_id, status = int(parts[0]), parts[status_col]
+            if guest_id == cfg["host_id"]:
+                raise ValueError("Host-ID kollidiert mit Gast-ID " + str(guest_id))
+            config = ipv6_output([tool, "config", str(guest_id)])
+            net0 = re.search(r"(?m)^net0: (.+)$", config)
+            if not net0:
+                continue
+            fields = dict(x.split("=", 1) for x in net0[1].split(",") if "=" in x)
+            if fields.get("bridge") != bridge:
+                continue
+            if fields.get("tag") or fields.get("trunks") or fields.get("link_down") == "1":
+                report("INFO", f"{kind} {guest_id}: VLAN/Link-Konfiguration; übersprungen")
+                continue
+            if kind == "CT":
+                iface = fields.get("name", "")
+                if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_.-]{0,14}", iface):
+                    report("MANUAL", f"CT {guest_id}: Netzwerkinterface nicht eindeutig")
+                    continue
+                # Preserve native static IPv6 configurations maintained by the administrator.
+                ip6 = fields.get("ip6", "")
+                if ip6 not in ("", "auto", "dhcp", "manual"):
+                    report("INFO", f"CT {guest_id}: bestehende statische IPv6-Konfiguration bleibt erhalten")
+                    continue
+                targets.append((kind, guest_id, status, iface, ""))
+            else:
+                mac = net0[1].split(",", 1)[0].split("=")[-1].lower()
+                if not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", mac):
+                    report("MANUAL", f"VM {guest_id}: MAC-Adresse nicht eindeutig")
+                    continue
+                targets.append((kind, guest_id, status, "", mac))
+    return targets
+
+# The same conservative boot unit is used on the host and supported systemd CTs.
+# Never flush addresses or restart networking. DAD is checked before persistence.
+IPV6_UNIT_SCRIPT = r"""set -eu
+iface=$1
+addr=$2
+unit=/etc/systemd/system/proxmox-local-ipv6.service
+test -d /run/systemd/system
+ipbin=$(command -v ip)
+case "$ipbin" in /*) ;; *) exit 1 ;; esac
+ip -6 addr show dev "$iface" >/dev/null
+content=$(printf '%s\n' '[Unit]' 'Description=Proxmox local IPv6 ULA' \
+  'After=network.target' 'Before=docker.service' '' '[Service]' \
+  'Type=oneshot' "ExecStart=$ipbin -6 addr replace $addr dev $iface" \
+  'RemainAfterExit=yes' '' '[Install]' 'WantedBy=multi-user.target')
+if [ -e "$unit" ] || [ -L "$unit" ]; then
+    test ! -L "$unit"
+    printf '%s\n' "$content" | cmp -s - "$unit" || {
+        echo "Bestehender IPv6-Dienst weicht ab; manuell prüfen"; exit 1;
+    }
+fi
+state() {
+    ip -o -6 addr show dev "$iface" | awk -v a="$addr" '$4==a'
+}
+added=0
+if [ -z "$(state)" ]; then
+    ip -6 addr add "$addr" dev "$iface"
+    added=1
+fi
+i=0
+while :; do
+    current=$(state)
+    case "$current" in
+        *dadfailed*) break ;;
+        *tentative*|"") ;;
+        *) break ;;
+    esac
+    [ "$i" -lt 10 ] || break
+    i=$((i + 1)); sleep 1
+done
+case "$current" in
+    *dadfailed*|*tentative*|"")
+        if [ "$added" = 1 ]; then ip -6 addr del "$addr" dev "$iface" || true; fi
+        echo "IPv6-DAD fehlgeschlagen oder noch nicht abgeschlossen"; exit 1 ;;
+esac
+if [ ! -e "$unit" ]; then
+    tmp=$(mktemp /etc/systemd/system/.proxmox-local-ipv6.XXXXXX)
+    trap 'rm -f "$tmp"' EXIT
+    printf '%s\n' "$content" > "$tmp"
+    chmod 644 "$tmp"
+    mv "$tmp" "$unit"
+    systemctl daemon-reload
+fi
+if ! systemctl is-enabled --quiet proxmox-local-ipv6.service; then
+    systemctl enable proxmox-local-ipv6.service
+fi
+echo "IPv6 $addr auf $iface aktiv und für den nächsten Start gespeichert"
+"""
+
+# NetworkManager guests (e.g. HAOS) use the active profile identified by net0 MAC.
+# Reapply, never down/up; only add an address to an existing auto/SLAAC profile.
+IPV6_NM_SCRIPT = r"""set -eu
+mac=$1
+addr=$2
+command -v nmcli >/dev/null
+iface=
+for file in /sys/class/net/*/address; do
+    if [ "$(cat "$file")" = "$mac" ]; then
+        test -z "$iface"
+        iface=$(basename "$(dirname "$file")")
+    fi
+done
+test -n "$iface"
+uuid=$(nmcli -t -f UUID,DEVICE connection show --active | awk -F: -v i="$iface" '$2==i {print $1}')
+test -n "$uuid"
+test "$(printf '%s\n' "$uuid" | wc -l)" = 1
+test "$(nmcli -g ipv6.method connection show uuid "$uuid")" = auto || {
+    echo "IPv6-Profil nicht auto; manuell konfigurieren"; exit 1;
+}
+configured() {
+    nmcli -g ipv6.addresses connection show uuid "$uuid" | tr ',' '\n' |
+        awk -v a="$addr" '$1==a {found=1} END {exit !found}'
+}
+active() {
+    ip -o -6 addr show dev "$iface" |
+        awk -v a="$addr" '$4==a && !/tentative|dadfailed/ {found=1} END {exit !found}'
+}
+if configured && active; then echo "IPv6 $addr bereits aktiv"; exit 0; fi
+added=0
+if ! configured; then
+    nmcli connection modify uuid "$uuid" +ipv6.addresses "$addr"
+    added=1
+fi
+if nmcli device reapply "$iface"; then
+    i=0
+    while [ "$i" -lt 10 ]; do
+        if active; then echo "IPv6 $addr aktiv und gespeichert"; exit 0; fi
+        i=$((i+1)); sleep 1
+    done
+fi
+if [ "$added" = 1 ]; then
+    nmcli connection modify uuid "$uuid" -ipv6.addresses "$addr" || true
+    nmcli device reapply "$iface" || true
+fi
+echo "IPv6 nicht bestätigt; VM-Netzwerkprofil manuell prüfen"
+exit 1
+"""
+
+def ipv6_load():
+    safe_file(IPV6_CONF)
+    cfg = json.loads(IPV6_CONF.read_text())
+    return ipv6_config(cfg["prefix"], cfg["bridge"], cfg["host_id"])
+
+def ipv6_plan(cfg):
+    targets = ipv6_targets(cfg)
+    for kind, gid, status, iface, mac in targets:
+        report("INFO", f"{kind} {gid}: {ipv6_address(cfg, gid)} ({status}; {iface or mac})")
+    return targets
+
+def ipv6_sync(cfg):
+    if os.geteuid() != 0:
+        raise ValueError("Root erforderlich")
+    with open("/run/proxmox-local-ipv6.lock", "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        failed = False
+        for kind, gid, status, iface, mac in ipv6_plan(cfg):
+            addr = ipv6_address(cfg, gid)
+            if status != "running":
+                report("INFO", f"{kind} {gid}: ausgeschaltet; später synchronisieren")
+                continue
+            try:
+                if kind == "host":
+                    result = ipv6_output(["sh", "-c", IPV6_UNIT_SCRIPT, "ipv6", iface, addr])
+                elif kind == "CT":
+                    result = ipv6_output(["pct", "exec", str(gid), "--", "sh", "-c", IPV6_UNIT_SCRIPT, "ipv6", iface, addr])
+                else:
+                    reply = json.loads(ipv6_output(["qm", "guest", "exec", str(gid), "--timeout", "45", "--", "sh", "-c", IPV6_NM_SCRIPT, "ipv6", mac, addr]))
+                    if not reply.get("exited") or reply.get("exitcode") != 0:
+                        raise ValueError((reply.get("out-data") or reply.get("err-data") or "Guest Agent / NetworkManager nicht verfügbar").strip())
+                    result = reply.get("out-data", "")
+                report("INFO", f"{kind} {gid}: " + result.strip().splitlines()[-1])
+            except (subprocess.SubprocessError, OSError, ValueError, IndexError) as exc:
+                detail = getattr(exc, "stdout", "") or getattr(exc, "stderr", "") or str(exc)
+                report("MANUAL", f"{kind} {gid}: IPv6 {addr} – " + str(detail).strip().splitlines()[-1][:200])
+                failed = True
+                if kind == "host":
+                    break
+        return int(failed)
+
+def ipv6_cli(args):
+    if args == ["--ipv6-sync"]:
+        if not IPV6_CONF.exists():
+            return 0
+        return ipv6_sync(ipv6_load())
+    if len(args) != 4 or args[0] not in ("--ipv6-plan", "--ipv6-apply"):
+        raise ValueError("Aufruf: proxmox-managed-updates --ipv6-plan|--ipv6-apply ULA/64 BRIDGE HOST-ID")
+    cfg = ipv6_config(*args[1:])
+    if args[0] == "--ipv6-plan":
+        ipv6_plan(cfg)
+        return 0
+    if os.geteuid() != 0:
+        raise ValueError("Root erforderlich")
+    # Validate scope and IDs before committing the opt-in configuration.
+    ipv6_targets(cfg)
+    IPV6_CONF.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+    if IPV6_CONF.exists():
+        if ipv6_load() != cfg:
+            raise ValueError("Anderes IPv6-Präfix bereits konfiguriert; Migration manuell prüfen")
+    else:
+        fd = os.open(IPV6_CONF, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
+        with os.fdopen(fd, "w") as handle:
+            json.dump(cfg, handle)
+            handle.write("\n")
+    return ipv6_sync(cfg)
+
+
 def main():
     if not CONF.exists(): return 0
     safe_file(CONF)
@@ -522,6 +768,8 @@ if __name__=="__main__":
         if len(sys.argv)==4 and sys.argv[1]=="--timezone-docker" and sys.argv[2].isdigit():
             timezone_docker(sys.argv[2],sys.argv[3])
             raise SystemExit(0)
+        if len(sys.argv)>1 and sys.argv[1].startswith("--ipv6-"):
+            raise SystemExit(ipv6_cli(sys.argv[1:]))
         if sys.argv[1:]:
             raise SystemExit("Unbekannte Option")
         raise SystemExit(main())
