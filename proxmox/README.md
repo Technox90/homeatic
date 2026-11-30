@@ -4,7 +4,18 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V182 · 30.11.2026**
+**Installationskandidat: V183 · 01.12.2026**
+
+## V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
+
+- VM-IPv6 über einzelne geprüfte QEMU Guest Agent- und NetworkManager-Aufrufe statt eines Gast-Shellskripts. MAC/Profil eindeutig identifizieren, gespeicherte und aktive Adressen prüfen, bestehende SLAAC-Konfiguration erhalten, nur bei Bedarf reapply. Bei Timeout keine weiteren Schreibversuche in diesem Lauf; bei nicht unterstützten Gästen manuelle Warnung.
+- Optionales Dual Stack direkt in der Installationskonfiguration: eigenes dauerhaftes ULA-Präfix /64 und Host-ID, Kollisionsprüfung mit geplanten Gast-IDs, Speichern nach Installationsbestätigung; neue unterstützte LXC werden im selben Installationslauf synchronisiert. HAOS erhält die ULA bereits im NetworkManager-Startprofil seiner individuellen Image-Kopie. Bestehende Opt-ins werden übernommen; Pause und rückfragefreier Optimalmodus bleiben erhalten. Offline-Tests für QGA-Aufrufe, Idempotenz, Timeout und HAOS-Startadresse.
+
+Bei einer normalen Installation mit ausgewählten Gästen wird vor der Abschlussbestätigung optional nach IPv6 gefragt. Das eigene Router-ULA-Präfix und die freie Host-ID müssen ausdrücklich angegeben werden; eine IPv4-only-Installation bleibt möglich. Für den rückfragefreien Optimalmodus kann das IPv6-Opt-in zuvor im Wartungsmenü eingerichtet werden. Für andere Bridges, VLANs, Cluster oder VMs ohne passenden Agent/NetworkManager erfolgt keine automatische Konfiguration. Der Installer erzwingt keine öffentlichen IPv6-Adressen, Firewalländerungen oder neuen Router-DNS-Einträge.
+
+Bereits korrekt konfigurierte VMs erhalten keine erneute Netzwerkänderung. Bei unterbrochenen QGA-Aufrufen kann eine gespeicherte, aber noch nicht aktive Adresse zurückbleiben; die nächste Synchronisierung prüft den tatsächlichen Ist-Stand. Kein automatischer VM-Neustart. Die Anwendung von Änderungen kann eine kurzzeitige Netzunterbrechung verursachen.
+
+Falls die Konfiguration bewusst durch Umbenennen in `local-ipv6.json.paused` pausiert wurde, bleibt dies auch nach V183 erhalten. Erst nach Prüfung der aktuellen Version und des gespeicherten Präfixes kann sie wieder ausdrücklich aktiviert werden, indem die Datei zurückbenannt und `proxmox-managed-updates --ipv6-sync` ausgeführt wird. Anschließend lokale Erreichbarkeit und Persistenz prüfen.
 
 ## V182 · Lokales Dual Stack und sichere Docker-Wartung
 
@@ -381,6 +392,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
+
+- Lokales IPv6 im Installer, HAOS-Startprofil, sichere Einzelbefehle und Timeout-Behandlung.
+
 ### V182 · Lokales Dual Stack und sichere Docker-Wartung
 
 - Optionale feste ULA-Adressen für Host und unterstützte Gäste, Healthcheck-Retry und unabhängige Speicherwartung.
@@ -396,9 +411,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V179 · CPU/RAM-Icon und Update-Timer
 
 - Doppeltes CPU-Icon entfernt; Updateprüfung alle fünf Minuten.
-
-### V178 · Speicherwartung und Auto-Release
-
-- Konservative Docker-/APT-/Journal-Bereinigung, TRIM, Speicherwarnungen und stabile Releases.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

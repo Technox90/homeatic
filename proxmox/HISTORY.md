@@ -1,12 +1,17 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V182 · 30.11.2026**  
+> **Aktueller Stand: V183 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
+--------------------------------------------------------
+- VM-IPv6 über einzelne geprüfte QEMU Guest Agent- und NetworkManager-Aufrufe statt eines Gast-Shellskripts. MAC/Profil eindeutig identifizieren, gespeicherte und aktive Adressen prüfen, bestehende SLAAC-Konfiguration erhalten, nur bei Bedarf reapply. Bei Timeout keine weiteren Schreibversuche in diesem Lauf; bei nicht unterstützten Gästen manuelle Warnung.
+- Optionales Dual Stack direkt in der Installationskonfiguration: eigenes dauerhaftes ULA-Präfix /64 und Host-ID, Kollisionsprüfung mit geplanten Gast-IDs, Speichern nach Installationsbestätigung; neue unterstützte LXC werden im selben Installationslauf synchronisiert. HAOS erhält die ULA bereits im NetworkManager-Startprofil seiner individuellen Image-Kopie. Bestehende Opt-ins werden übernommen; Pause und rückfragefreier Optimalmodus bleiben erhalten. Offline-Tests für QGA-Aufrufe, Idempotenz, Timeout und HAOS-Startadresse.
 
 30.11.2026 – V182 · Lokales Dual Stack und sichere Docker-Wartung
 --------------------------------------------------------

@@ -1,6 +1,6 @@
 # ChatGPT-Handoff · Proxmox
 
-Stand: 30.11.2026
+Stand: 01.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
 
@@ -9,12 +9,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Repository: `Technox90/homeatic`
 - Branch: `main`
 - Master-Installer: `proxmox/proxmox.sh`
-- Aktueller Installationskandidat: V182
+- Aktueller Installationskandidat: V183
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh`
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V183: Einzeln geprüfte QGA/NetworkManager-Befehle, keine Gast-Shell für VM-IPv6, idempotente Adressvergabe und Abbruch der VM-Konfiguration bei Timeout. IPv6-Opt-in in der normalen Installationskonfiguration, ULA für HAOS vor Erststart, LXC-Synchronisierung am Ende der Installation. Pausierte Konfigurationen bleiben pausiert.
 
 V182: Lokales IPv6 (ULA /64) als explizites Opt-in im Wartungsmenü, Host-ID und Bridge frei wählbar; zusätzliche feste Adressen für unterstützte laufende Gäste; IPv4 und SLAAC bleiben erhalten. Docker-Healthcheck-Wartezeit 180 s, getrennte Wartungswarnungen und LVM-FD-Fix.
 

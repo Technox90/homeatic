@@ -39,8 +39,20 @@ jobs:
       - name: Updater isolated regression tests
         run: bash proxmox/tests/test-auto-updater.sh
 
-      - name: V182 IPv6 offline checks
-        run: python3 proxmox/tests/test-local-ipv6.py
+      - name: V183 IPv6 offline and installer integration checks
+        run: |
+          python3 proxmox/tests/test-local-ipv6.py
+          python3 - <<'PY'
+          from pathlib import Path
+          s=Path("proxmox/proxmox.sh").read_text()
+          assert s.index('Feste lokale IPv6-Adressen zusätzlich zu IPv4') < s.index('header "ZUSAMMENFASSUNG"')
+          assert s.index('yn "Installation jetzt starten?') < s.index('--ipv6-save')
+          assert 'method=auto\nEOF\n\n    # V183: HAOS' in s
+          assert '--ipv6-install-address "$HA_ID" "$BRIDGE"' in s
+          assert "printf 'address1=%s\\n'" in s
+          assert 'IPv6-Synchronisierung ist pausiert und bleibt pausiert.' in s
+          assert 'proxmox-managed-updates --ipv6-sync' in s
+          PY
 
       - name: V156 managed component update offline checks
         run: |
