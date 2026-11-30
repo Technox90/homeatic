@@ -688,7 +688,8 @@ def ipv6_sync(cfg):
                 report("INFO", f"{kind} {gid}: " + result.strip().splitlines()[-1])
             except (subprocess.SubprocessError, OSError, ValueError, IndexError) as exc:
                 detail = getattr(exc, "stdout", "") or getattr(exc, "stderr", "") or str(exc)
-                report("MANUAL", f"{kind} {gid}: IPv6 {addr} – " + str(detail).strip().splitlines()[-1][:200])
+                last_line = (str(detail).strip().splitlines() or [type(exc).__name__])[-1]
+                report("MANUAL", f"{kind} {gid}: IPv6 {addr} – " + last_line[:200])
                 failed = True
                 if kind == "host":
                     break
@@ -769,7 +770,11 @@ if __name__=="__main__":
             timezone_docker(sys.argv[2],sys.argv[3])
             raise SystemExit(0)
         if len(sys.argv)>1 and sys.argv[1].startswith("--ipv6-"):
-            raise SystemExit(ipv6_cli(sys.argv[1:]))
+            try:
+                raise SystemExit(ipv6_cli(sys.argv[1:]))
+            except Exception as exc:
+                report("FAILED","IPv6: " + str(exc).split("\n", 1)[0][:200])
+                raise SystemExit(1)
         if sys.argv[1:]:
             raise SystemExit("Unbekannte Option")
         raise SystemExit(main())
