@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V182
+# PROXMOX MODULARER KOMPLETT-INSTALLER V183
 # =============================================================================
 # Kompaktes Hauptmenü (V107):
 #   O = Optimale Installation
@@ -1010,8 +1010,8 @@ run_install_step() {
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V182"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V182"
+TUI_TITLE="PROXMOX INSTALLER V183"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V183"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then
@@ -6327,7 +6327,7 @@ fi
 # V146: Der Auto-Updater wird nicht mehr doppelt im Master-Installer gepflegt.
 # Die kanonische, separat getestete Version wird unten aus proxmox/tools installiert.
 
-TOOLS_REF="807e4a7a4001d06d6c5911b7298d690b9edce0fc"
+TOOLS_REF="7bf33669d3504c7494920a2eb09f0f4023f0b97e"
 TOOLS_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${TOOLS_REF}/proxmox/tools"
 TOOLS_CACHE="/home/downloads/proxmox/tools/${TOOLS_REF}"
 
@@ -8264,7 +8264,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V182",
+    "installer_version": "V183",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),
@@ -8741,7 +8741,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V182 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER V183 · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"
@@ -11542,10 +11542,56 @@ register_service_ip() {
 # Zusammenfassung
 # -----------------------------------------------------------------------------
 
+# V183: opt-in at installation time, after all guest IDs are allocated.
+# Never reuse a profile's old network prefix or resume a paused configuration.
+IPV6_NEW_PREFIX=""
+IPV6_NEW_HOST_ID=""
+IPV6_CONF_PATH="/root/.config/proxmox-auto-updater/local-ipv6.json"
+if (( NEED_GUESTS )); then
+    header "IPv6 · LOKALES DUAL STACK"
+    if [[ -f "$IPV6_CONF_PATH" ]]; then
+        ipv6_existing_host_id="$(jq -er '.host_id | numbers' "$IPV6_CONF_PATH")" ||
+            die "Vorhandene IPv6-Konfiguration ungültig; Wartungsmenü prüfen."
+        [[ "$ipv6_existing_host_id" =~ ^[1-9][0-9]{0,8}$ ]] ||
+            die "Vorhandene IPv6-Host-ID ungültig."
+        [[ -z "${RESERVED_IDS[$ipv6_existing_host_id]:-}" ]] ||
+            die "Geplante Gast-ID kollidiert mit der IPv6-Host-ID $ipv6_existing_host_id."
+        ipv6_existing_bridge="$(jq -er '.bridge | strings' "$IPV6_CONF_PATH")" ||
+            die "Vorhandene IPv6-Bridge ungültig."
+        if [[ "$ipv6_existing_bridge" == "$BRIDGE" ]]; then
+            info "Vorhandene IPv6-Konfiguration wird für neue Gäste übernommen."
+        else
+            warn "IPv6-Automatik gilt nur für die bereits konfigurierte Bridge $ipv6_existing_bridge."
+        fi
+    elif [[ -f "${IPV6_CONF_PATH}.paused" ]]; then
+        info "IPv6-Synchronisierung ist pausiert und bleibt pausiert."
+    elif (( ${OPTIMAL_INSTALL:-0} )); then
+        info "Optimalmodus: kein neues IPv6-Opt-in ohne vorherige Konfiguration im Wartungsmenü."
+    elif yn "Feste lokale IPv6-Adressen zusätzlich zu IPv4 einrichten? [j/N]" "N"; then
+        echo "Verwende das dauerhafte ULA-Präfix /64 des eigenen Routers."
+        echo "Beispiel: fd12:3456:789a::/64 (nicht ungeprüft übernehmen)."
+        read -r -p "ULA-Präfix: " IPV6_NEW_PREFIX || die "IPv6-Eingabe abgebrochen."
+        read -r -p "Freie Host-ID [100]: " IPV6_NEW_HOST_ID || die "IPv6-Eingabe abgebrochen."
+        IPV6_NEW_HOST_ID="${IPV6_NEW_HOST_ID:-100}"
+        [[ "$IPV6_NEW_HOST_ID" =~ ^[1-9][0-9]{0,8}$ ]] || die "IPv6-Host-ID ungültig."
+        [[ -z "${RESERVED_IDS[$IPV6_NEW_HOST_ID]:-}" ]] ||
+            die "IPv6-Host-ID kollidiert mit einer geplanten Gast-ID."
+        /usr/local/sbin/proxmox-managed-updates --ipv6-plan \
+            "$IPV6_NEW_PREFIX" "$BRIDGE" "$IPV6_NEW_HOST_ID" ||
+            die "IPv6-Plan ungültig. Es wurde keine neue IPv6-Konfiguration gespeichert."
+    fi
+fi
+
 header "ZUSAMMENFASSUNG"
 
 echo "${BOLD}Die folgenden Komponenten werden mit diesen Einstellungen installiert:${RESET}"
 echo
+
+if [[ -n "$IPV6_NEW_PREFIX" ]]; then
+    ui_card "IPv6 · Dual Stack" "ULA-Präfix" "$IPV6_NEW_PREFIX" "Bridge" "$BRIDGE" "Host-ID" "$IPV6_NEW_HOST_ID"
+elif [[ -f "$IPV6_CONF_PATH" ]]; then
+    ui_note "IPv6: bestehende Opt-in-Konfiguration bleibt aktiv."
+fi
 
 (( INSTALL_DASHBOARD )) && ui_card \
     "Dashboard" \
@@ -11729,6 +11775,11 @@ echo "${GREEN}${BOLD}└──────────────────�
 echo
 
 yn "Installation jetzt starten? [J/n]" "J" || exit 0
+
+if [[ -n "$IPV6_NEW_PREFIX" ]]; then
+    /usr/local/sbin/proxmox-managed-updates --ipv6-save         "$IPV6_NEW_PREFIX" "$BRIDGE" "$IPV6_NEW_HOST_ID" ||
+        die "IPv6-Konfiguration konnte nicht gespeichert werden."
+fi
 
 # =============================================================================
 # LXC TEMPLATE / DOCKER HELFER
@@ -12645,6 +12696,18 @@ dns=${HA_DNS};
 addr-gen-mode=stable-privacy
 method=auto
 EOF
+
+    # V183: HAOS gets its optional ULA in the NetworkManager profile
+    # before the first boot; automatic IPv6/SLAAC remains enabled.
+    local ha_ula=""
+    if ha_ula="$(/usr/local/sbin/proxmox-managed-updates --ipv6-install-address "$HA_ID" "$BRIDGE")"; then
+        if [[ -n "$ha_ula" ]]; then
+            printf 'address1=%s\n' "$ha_ula" >> "$network_file"
+            info "HAOS: feste lokale IPv6-Adresse $ha_ula im Startprofil."
+        fi
+    else
+        warn "HAOS: IPv6-Startprofil nicht ergänzt; spätere Synchronisierung prüfen."
+    fi
 
     chmod 600 "$network_file"
 
@@ -20981,7 +21044,8 @@ OVERVIEW_FILE="/root/PROXMOX-MODULAR-INSTALL-CREDENTIALS.txt"
 chmod 600 "$OVERVIEW_FILE"
 chown root:root "$OVERVIEW_FILE"
 
-# V182: Only synchronize local IPv6 if the administrator explicitly enabled it.
+# V183: configure new supported LXC guests during this installation run;
+# HAOS may already have the ULA from its first-boot profile.
 if [[ -f /root/.config/proxmox-auto-updater/local-ipv6.json ]]; then
     /usr/local/sbin/proxmox-managed-updates --ipv6-sync ||
         warn "IPv6-Synchronisierung nicht vollständig; Ausgabe prüfen."
