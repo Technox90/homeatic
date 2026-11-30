@@ -81,4 +81,68 @@ update_ct_apt 123 Test
 [[ ! -e "$TMP/unsafe-lxc" ]]
 (( ${#MANUAL_ITEMS[@]} == 1 ))
 
+
+# Docker healthchecks: simulate readiness, no-healthcheck and permanent timeout.
+# Every potentially modifying guest command is replaced by a mock.
+source <(sed -n '/^maintenance_guest_script() {/,/^GUEST$/p' "$SCRIPT"; printf '}\n')
+health_script="$(maintenance_guest_script)"
+MOCKDIR="$TMP/health"
+mkdir -p "$MOCKDIR/bin"
+cat > "$MOCKDIR/bin/docker" <<'MOCK'
+#!/bin/sh
+set -eu
+case "$1" in
+    info) echo /var/lib/docker ;;
+    ps) echo test-container ;;
+    inspect)
+        case "$3" in
+            *State.Status*)
+                n=$(cat "$MOCKDIR/count")
+                n=$((n+1))
+                echo "$n" > "$MOCKDIR/count"
+                case "$MOCK_HEALTH:$n" in
+                    none:*) echo "running none" ;;
+                    recover:1|timeout:*) echo "running starting" ;;
+                    *) echo "running healthy" ;;
+                esac ;;
+            *HostConfig*) echo "json-file 10m 3" ;;
+            *) echo /test-container ;;
+        esac ;;
+    image|builder) printf '%s\n' "$1 prune" >> "$MOCKDIR/actions" ;;
+    *) exit 99 ;;
+esac
+MOCK
+for cmd in df findmnt apt-get journalctl systemctl sleep; do
+    cat > "$MOCKDIR/bin/$cmd" <<'MOCK'
+#!/bin/sh
+case "$(basename "$0")" in
+    findmnt) echo / ;;
+    journalctl|apt-get|sleep) echo "$(basename "$0") $*" >> "$MOCKDIR/actions" ;;
+    *) : ;;
+esac
+MOCK
+done
+chmod +x "$MOCKDIR/bin/"*
+health_case() {
+    local mode="$1" expected="$2" rc=0
+    : > "$MOCKDIR/actions"
+    echo 0 > "$MOCKDIR/count"
+    MOCKDIR="$MOCKDIR" MOCK_HEALTH="$mode" PATH="$MOCKDIR/bin:$PATH" \
+        sh -c "$health_script" > "$MOCKDIR/output" 2>&1 || rc=$?
+    [[ "$rc" == "$expected" ]] || { cat "$MOCKDIR/output"; return 1; }
+    grep -q '^journalctl --rotate$' "$MOCKDIR/actions"
+    grep -q '^apt-get autoclean$' "$MOCKDIR/actions"
+}
+health_case recover 0
+grep -q '^image prune$' "$MOCKDIR/actions"
+[[ "$(cat "$MOCKDIR/count")" == 2 ]]
+health_case none 0
+grep -q '^image prune$' "$MOCKDIR/actions"
+[[ "$(cat "$MOCKDIR/count")" == 1 ]]
+health_case timeout 42
+[[ "$(cat "$MOCKDIR/count")" == 19 ]]
+[[ "$(grep -c '^sleep 10$' "$MOCKDIR/actions")" == 18 ]]
+if grep -q 'prune' "$MOCKDIR/actions"; then exit 1; fi
+echo "Docker health maintenance regression tests: OK"
+
 echo "Proxmox updater offline tests: OK"

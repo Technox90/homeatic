@@ -39,6 +39,9 @@ jobs:
       - name: Updater isolated regression tests
         run: bash proxmox/tests/test-auto-updater.sh
 
+      - name: V182 IPv6 offline checks
+        run: python3 proxmox/tests/test-local-ipv6.py
+
       - name: V156 managed component update offline checks
         run: |
           python3 -m py_compile proxmox/tools/proxmox-managed-updates

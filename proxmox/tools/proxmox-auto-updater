@@ -1152,6 +1152,7 @@ update_proxmox_components_v156() {
 maintenance_guest_script() {
     cat <<'GUEST'
 set -eu
+cleanup_skipped=0
 df -h /
 # Never operate on a separately mounted cache or Docker data directory.
 on_root() {
@@ -1161,10 +1162,23 @@ if command -v docker >/dev/null 2>&1; then
     root=$(docker info --format '{{.DockerRootDir}}')
     if on_root "$root" && { [ ! -d /var/lib/containerd ] || on_root /var/lib/containerd; }; then
         ids=$(docker ps -q)
-        healthy=1
-        for id in $ids; do
-            state=$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id")
-            case "$state" in "running healthy"|"running none") ;; *) healthy=0 ;; esac
+        attempt=0
+        while :; do
+            healthy=1
+            for id in $ids; do
+                if ! state=$(docker inspect --format '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$id"); then
+                    state="inspect failed"
+                fi
+                case "$state" in
+                    "running healthy"|"running none") ;;
+                    *) healthy=0; echo "[WAIT] Docker $id: $state" ;;
+                esac
+            done
+            [ "$healthy" = 0 ] || break
+            [ "$attempt" -lt 18 ] || break
+            attempt=$((attempt + 1))
+            echo "[WAIT] Docker Healthcheck $attempt/18; retry in 10s."
+            sleep 10
         done
         if [ "$healthy" = 1 ]; then
             docker image prune -f
@@ -1175,8 +1189,8 @@ if command -v docker >/dev/null 2>&1; then
                 case "$logging" in "json-file  "*) echo "Logrotation fehlt: $(docker inspect --format '{{.Name}}' "$id")";; esac
             done
         else
-            echo "Docker health check failed; image and build cleanup skipped."
-            exit 1
+            echo "[WARN] Docker health check not ready after 180s; image and build cleanup skipped."
+            cleanup_skipped=1
         fi
     else
         echo "Docker data is mounted separately; skipped."
@@ -1191,22 +1205,26 @@ if command -v journalctl >/dev/null 2>&1 && command -v systemctl >/dev/null 2>&1
     fi
 fi
 df -h /
+[ "$cleanup_skipped" = 0 ] || exit 42
 GUEST
 }
 
 maintenance_daily() {
-    local id os script before after
+    local id os script before after rc result
     echo "=== DAILY STORAGE MAINTENANCE ==="
     before="$(pvesm status)" || before=""
     printf '%s\n' "$before"
     script="$(maintenance_guest_script)"
     for id in $(pct list | awk '$2=="running" {print $1}'); do
         echo "=== CT $id maintenance ==="
-        if timeout 300 pct exec "$id" -- sh -c "$script"; then
-            timeout 300 pct fstrim "$id" --ignore-mountpoints 1 || add_failure "CT $id: TRIM fehlgeschlagen"
-        else
-            add_failure "CT $id: Bereinigung übersprungen/fehlgeschlagen"
-        fi
+        rc=0
+        timeout 300 pct exec "$id" -- sh -c "$script" || rc=$?
+        case "$rc" in
+            0) ;;
+            42) add_manual "CT $id: Docker-Bereinigung wegen Healthcheck übersprungen" ;;
+            *) add_failure "CT $id: Gastbereinigung fehlgeschlagen (Exit $rc)"; continue ;;
+        esac
+        timeout 300 pct fstrim "$id" --ignore-mountpoints 1 || add_failure "CT $id: TRIM fehlgeschlagen"
     done
     for id in $(qm list | awk '$3=="running" {print $1}'); do
         echo "=== VM $id maintenance ==="
@@ -1217,10 +1235,17 @@ maintenance_daily() {
         case "$os" in
             haos) echo "VM $id: HAOS, Docker vom Supervisor verwaltet." ;;
             debian|ubuntu|fedora|centos|rhel|rocky|almalinux|opensuse*|arch)
-                if ! timeout 300 qm guest exec "$id" -- sh -c "$script" | jq -e '.exited == 1 and .exitcode == 0'; then
+                if ! result="$(timeout 330 qm guest exec "$id" --timeout 300 -- sh -c "$script")" ||
+                   ! rc="$(printf '%s' "$result" | jq -er 'select(.exited == 1) | .exitcode')"; then
                     add_failure "VM $id: Gastbereinigung fehlgeschlagen"
                     continue
-                fi ;;
+                fi
+                printf '%s' "$result" | jq -r '.["out-data"] // "", .["err-data"] // ""'
+                case "$rc" in
+                    0) ;;
+                    42) add_manual "VM $id: Docker-Bereinigung wegen Healthcheck übersprungen" ;;
+                    *) add_failure "VM $id: Gastbereinigung fehlgeschlagen (Exit $rc)"; continue ;;
+                esac ;;
             *) echo "VM $id: nicht unterstütztes System $os"; continue ;;
         esac
         if [[ "$os" == haos ]]; then
@@ -1239,11 +1264,11 @@ maintenance_daily() {
         [[ "$use" =~ ^[0-9]+$ ]] || continue
         if (( use >= 90 )); then add_manual "Speicher kritisch: $name $use %"; elif (( use >= 75 )); then add_manual "Speicherwarnung: $name $use %"; fi
     done < <(printf '%s\n' "$after" | awk 'NR>1 {sub(/%/,"",$NF); print $1,int($NF)}')
-    lvs -o lv_name,lv_size,data_percent,metadata_percent || true
+    lvs -o lv_name,lv_size,data_percent,metadata_percent 9>&- || true
     while read -r name meta; do
         [[ "$meta" =~ ^[0-9]+$ ]] || continue
         if (( meta >= 85 )); then add_manual "LVM-Metadaten kritisch: $name $meta %"; elif (( meta >= 70 )); then add_manual "LVM-Metadaten: $name $meta %"; fi
-    done < <(LC_ALL=C lvs --noheadings -o lv_name,metadata_percent | awk 'NF==2 {print $1,int($2)}')
+    done < <(LC_ALL=C lvs --noheadings -o lv_name,metadata_percent 9>&- | awk 'NF==2 {print $1,int($2)}')
 }
 
 # =============================================================================
@@ -1259,6 +1284,10 @@ echo "Log:"
 echo "  $LOGFILE"
 
 update_proxmox_components_v156
+if [[ -f /root/.config/proxmox-auto-updater/local-ipv6.json ]]; then
+    /usr/local/sbin/proxmox-managed-updates --ipv6-sync ||
+        add_manual "Lokale IPv6-Synchronisierung prüfen (siehe Update-Protokoll)"
+fi
 update_lxc_template_cache
 update_haos_cache
 update_misc_downloads

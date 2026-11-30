@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V181
+# PROXMOX MODULARER KOMPLETT-INSTALLER V182
 # =============================================================================
 # Kompaktes Hauptmenü (V107):
 #   O = Optimale Installation
@@ -1010,8 +1010,8 @@ run_install_step() {
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V181"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V181"
+TUI_TITLE="PROXMOX INSTALLER V182"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V182"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then
@@ -1832,7 +1832,7 @@ tui_maintenance_menu_v106() {
                 --ok-button "Auswählen" \
                 --cancel-button "Zurück" \
                 --menu "Werkzeug oder Einstellung auswählen" \
-                25 96 11 \
+                25 96 12 \
                 "1" "Pi-hole Authentifizierung / Home Assistant" \
                 "2" "Pi-hole Sprache · DE / EN" \
                 "3" "Auto-Updater · Zeitplan / Status / Sofortlauf" \
@@ -1844,6 +1844,7 @@ tui_maintenance_menu_v106() {
                 "9" "OpenRGB · Mainboard / RAM / USB-RGB" \
                 "10" "Stresstest · CPU / RAM / Festplatte" \
                 "11" "UPPER · öffentliche Statusseite mit Ping" \
+                "12" "IPv6 · lokales Dual Stack (ULA)" \
                 3>&1 1>&2 2>&3
         )" || return 1
     else
@@ -1859,6 +1860,7 @@ tui_maintenance_menu_v106() {
     printf '%2d  %s\n' 9 "OpenRGB · Mainboard / RAM / USB-RGB" >&2
     printf '%2d  %s\n' 10 "Stresstest · CPU / RAM / Festplatte" >&2
     printf '%2d  %s\n' 11 "UPPER · öffentliche Statusseite mit Ping" >&2
+    printf '%2d  %s\n' 12 "IPv6 · lokales Dual Stack (ULA)" >&2
         printf ' Z  Zurück\nAuswahl: ' >&2
         read -r result || return 1
     fi
@@ -1875,6 +1877,7 @@ tui_maintenance_menu_v106() {
         9) printf '%s' '19' ;;
         10) printf '%s' '22' ;;
         11) printf '%s' '23' ;;
+        12) printf '%s' 'IP6' ;;
         *) return 1 ;;
     esac
 }
@@ -6324,7 +6327,7 @@ fi
 # V146: Der Auto-Updater wird nicht mehr doppelt im Master-Installer gepflegt.
 # Die kanonische, separat getestete Version wird unten aus proxmox/tools installiert.
 
-TOOLS_REF="db6f3f2b40e082f9729abd0ac0b2db89cb4a52ae"
+TOOLS_REF="807e4a7a4001d06d6c5911b7298d690b9edce0fc"
 TOOLS_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${TOOLS_REF}/proxmox/tools"
 TOOLS_CACHE="/home/downloads/proxmox/tools/${TOOLS_REF}"
 
@@ -8261,7 +8264,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V181",
+    "installer_version": "V182",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),
@@ -8738,7 +8741,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V181 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER V182 · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"
@@ -9214,6 +9217,29 @@ while true; do
     if [[ "$INSTALL_SELECTION" == "20" ]]; then
         if ! /usr/local/sbin/proxmox-pushover-config; then
             warn "Pushover-Konfiguration wurde mit einem Fehler beendet."
+        fi
+        continue
+    fi
+
+    if [[ "$INSTALL_SELECTION" == "IP6" ]]; then
+        header "LOKALES IPv6 · DUAL STACK"
+        echo "Ergänzt dauerhafte lokale IPv6-Adressen auf einer Bridge."
+        echo "Vorhandene IPv4-Adressen, Router Advertisements, DNS und Portfreigaben bleiben unverändert."
+        echo "Ein dauerhaftes ULA-Präfix /64 des eigenen Routers eingeben."
+        read -r -p "ULA-Präfix (z. B. fd12:3456:789a::/64; leer = zurück): " IPV6_PREFIX || continue
+        [[ -n "$IPV6_PREFIX" ]] || continue
+        read -r -p "Bridge [vmbr0]: " IPV6_BRIDGE || continue
+        read -r -p "Freie Host-ID [100]: " IPV6_HOST_ID || continue
+        IPV6_BRIDGE="${IPV6_BRIDGE:-vmbr0}"
+        IPV6_HOST_ID="${IPV6_HOST_ID:-100}"
+        if ! /usr/local/sbin/proxmox-managed-updates --ipv6-plan "$IPV6_PREFIX" "$IPV6_BRIDGE" "$IPV6_HOST_ID"; then
+            warn "IPv6-Plan konnte nicht erstellt werden."
+            continue
+        fi
+        read -r -p "Adressen dauerhaft anwenden und zukünftige Gäste synchronisieren? (JA/Nein): " IPV6_CONFIRM || continue
+        if [[ "$IPV6_CONFIRM" == "JA" ]]; then
+            /usr/local/sbin/proxmox-managed-updates --ipv6-apply "$IPV6_PREFIX" "$IPV6_BRIDGE" "$IPV6_HOST_ID" ||
+                warn "IPv6 nicht vollständig angewendet; Ausgabe prüfen."
         fi
         continue
     fi
@@ -20954,6 +20980,12 @@ OVERVIEW_FILE="/root/PROXMOX-MODULAR-INSTALL-CREDENTIALS.txt"
 
 chmod 600 "$OVERVIEW_FILE"
 chown root:root "$OVERVIEW_FILE"
+
+# V182: Only synchronize local IPv6 if the administrator explicitly enabled it.
+if [[ -f /root/.config/proxmox-auto-updater/local-ipv6.json ]]; then
+    /usr/local/sbin/proxmox-managed-updates --ipv6-sync ||
+        warn "IPv6-Synchronisierung nicht vollständig; Ausgabe prüfen."
+fi
 
 header "INSTALLATION ABGESCHLOSSEN"
 

@@ -1,12 +1,17 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V181 · 27.11.2026**  
+> **Aktueller Stand: V182 · 30.11.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+30.11.2026 – V182 · Lokales Dual Stack und sichere Docker-Wartung
+--------------------------------------------------------
+- Opt-in Dual Stack mit frei wählbarem lokalem ULA-Präfix /64 und Bridge: Host und unterstützte systemd-LXC erhalten dauerhafte Adressen nach ID, VMs mit aktivem NetworkManager-Autoprofil über den QEMU Guest Agent. Vorschau, Bestätigung und Synchronisierung neuer laufender Gäste; keine Änderung von IPv4, Gateway, DNS, Firewall oder Portfreigaben. Nicht unterstützte Gäste bleiben manuell.
+- Docker-Wartung wartet bis zu 180 Sekunden (10-Sekunden-Intervalle) auf Healthchecks. Bei Timeout bleiben Images und Build-Cache erhalten; unabhängige Journal-/APT-Wartung und TRIM laufen weiter, Warnung statt pauschalem Updatefehler. LVM-Aufrufe erben den Updater-Lock-FD nicht. Offline-Regressionstests ergänzt.
 
 27.11.2026 – V181 · KitchenOwl Einkaufslisten
 --------------------------------------------------------
