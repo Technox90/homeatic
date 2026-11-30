@@ -84,7 +84,7 @@ update_ct_apt 123 Test
 
 # Docker healthchecks: simulate readiness, no-healthcheck and permanent timeout.
 # Every potentially modifying guest command is replaced by a mock.
-source <(sed -n '/^maintenance_guest_script() {/,/^}/p' "$SCRIPT")
+source <(sed -n '/^maintenance_guest_script() {/,/^GUEST$/p' "$SCRIPT"; printf '}\n')
 health_script="$(maintenance_guest_script)"
 MOCKDIR="$TMP/health"
 mkdir -p "$MOCKDIR/bin"

@@ -4,7 +4,25 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V181 · 27.11.2026**
+**Installationskandidat: V182 · 30.11.2026**
+
+## V182 · Lokales Dual Stack und sichere Docker-Wartung
+
+- Opt-in Dual Stack mit frei wählbarem lokalem ULA-Präfix /64 und Bridge: Host und unterstützte systemd-LXC erhalten dauerhafte Adressen nach ID, VMs mit aktivem NetworkManager-Autoprofil über den QEMU Guest Agent. Vorschau, Bestätigung und Synchronisierung neuer laufender Gäste; keine Änderung von IPv4, Gateway, DNS, Firewall oder Portfreigaben. Nicht unterstützte Gäste bleiben manuell.
+- Docker-Wartung wartet bis zu 180 Sekunden (10-Sekunden-Intervalle) auf Healthchecks. Bei Timeout bleiben Images und Build-Cache erhalten; unabhängige Journal-/APT-Wartung und TRIM laufen weiter, Warnung statt pauschalem Updatefehler. LVM-Aufrufe erben den Updater-Lock-FD nicht. Offline-Regressionstests ergänzt.
+
+**Aktivierung:** Hauptmenü → Wartung & Einstellungen → IPv6. Alternativ als root (Beispielpräfix, unbedingt durch das eigene dauerhafte Router-ULA-Präfix ersetzen):
+
+```bash
+proxmox-managed-updates --ipv6-plan fd12:3456:789a::/64 vmbr0 100
+proxmox-managed-updates --ipv6-apply fd12:3456:789a::/64 vmbr0 100
+```
+
+Der erste Aufruf zeigt den Plan ohne Netzwerkänderung. Der zweite speichert das Opt-in unter `/root/.config/proxmox-auto-updater/local-ipv6.json` und ergänzt die Adressen ohne Netzwerkneustart; eine NetworkManager-Reapply-Operation in VMs kann kurzzeitig die Verbindung beeinflussen. Die Gast-ID wird als Hex-Ziffernfolge im Adresssuffix übernommen (z. B. CT 103 → `::103`). Host-ID muss frei sein. Auf einen Einzelknoten und die gewählte ungetaggte Bridge/net0 beschränkt. Keine öffentlichen IPv6-Adressen oder DNS-Einstellungen werden erzwungen. Vorhandene statische LXC-IPv6-Konfigurationen werden nicht überschrieben; ausgeschaltete Gäste werden bei einem späteren Lauf berücksichtigt.
+
+Host und systemd-LXC erhalten einen eigenen Boot-Dienst `proxmox-local-ipv6.service`. Bei VMs werden nur erreichbare Gast-Agenten mit NetworkManager und aktiver IPv6-Methode `auto` unterstützt; andere Systeme (einschließlich nicht erreichbarer HAOS-Gäste) müssen im Gast konfiguriert werden. QGA und DAD/Erreichbarkeit prüfen. Die automatisierte Synchronisierung läuft am Ende späterer Installationen und beim Auto-Updater, nachdem das Opt-in aktiviert wurde.
+
+Für die reine DNS-Nutzung über IPv6 erst die Erreichbarkeit von einem LAN-Client testen, dann den lokalen DNSv6-Server im Router bekannt geben. Firewallregeln für IPv4 und IPv6 überprüfen. Das Tool konfiguriert weder Router noch Reverse Proxy. Ein anderes Präfix wird nicht automatisch migriert. Zum Aussetzen der Synchronisierung die Opt-in-Datei als root sichern und aus dem Konfigurationspfad entfernen; bereits eingerichtete Adressen bleiben bestehen und müssen bei Bedarf im Gast bzw. im Boot-Dienst gezielt entfernt werden.
 
 ## V181 · KitchenOwl Einkaufslisten
 
@@ -363,6 +381,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V182 · Lokales Dual Stack und sichere Docker-Wartung
+
+- Optionale feste ULA-Adressen für Host und unterstützte Gäste, Healthcheck-Retry und unabhängige Speicherwartung.
+
 ### V181 · KitchenOwl Einkaufslisten
 
 - Docker-LXC mit 4 CPU, 4 GB RAM, 16 GB Disk; lokale TLS-, Dashboard-, Update- und externe URL-Integration.
@@ -378,9 +400,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V178 · Speicherwartung und Auto-Release
 
 - Konservative Docker-/APT-/Journal-Bereinigung, TRIM, Speicherwarnungen und stabile Releases.
-
-### V177 · CPU/RAM und physische SSD
-
-- CPU/RAM nebeneinander; physische SSD mit Kapazität und getrennten Root-/Thin-Pool-Balken.
 
 **[Vollständige Versionshistorie](HISTORY.md)**
