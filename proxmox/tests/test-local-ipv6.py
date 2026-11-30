@@ -71,7 +71,7 @@ class Guest:
             return UUID+":"+IFACE+"\n"
         if args == ("nmcli","-g","ipv6.method","connection","show","uuid",UUID):
             return self.method+"\n"
-        if args == ("nmcli","-g","ipv6.addresses","connection","show","uuid",UUID):
+        if args == ("nmcli","--escape","no","-g","ipv6.addresses","connection","show","uuid",UUID):
             return ",".join(self.stored)+"\n"
         if args == ("ip","-o","-6","addr","show","dev",IFACE):
             return "\n".join("2: "+IFACE+" inet6 "+a+" scope global" for a in self.active)
@@ -109,4 +109,17 @@ proc=Mock(stdout=json.dumps({"exitcode":0,"exited":1,"out-data":"ok"}))
 with patch.object(m.subprocess,"run",return_value=proc) as call:
     assert m.ipv6_qga_exec(101,"nmcli","device","reapply",IFACE)=="ok"
     assert call.call_args.args[0]==["qm","guest","exec","101","--","nmcli","device","reapply",IFACE]
+# Fresh HAOS image address output is bridge-specific and silent if paused.
+import io
+with patch.object(m.IPV6_CONF.__class__,"exists",return_value=False), patch.object(m,"ipv6_load") as load:
+    buf=io.StringIO()
+    with m.contextlib.redirect_stdout(buf):
+        assert m.ipv6_cli(["--ipv6-install-address","101","vmbr0"])==0
+    assert buf.getvalue()=="" and not load.called
+with patch.object(m.IPV6_CONF.__class__,"exists",return_value=True), patch.object(m,"ipv6_load",return_value=cfg), patch.object(m,"ipv6_targets",return_value=[]):
+    buf=io.StringIO()
+    with m.contextlib.redirect_stdout(buf):
+        assert m.ipv6_cli(["--ipv6-install-address","101","vmbr1"])==0
+        assert m.ipv6_cli(["--ipv6-install-address","101","vmbr0"])==0
+    assert buf.getvalue()==ADDR+"\n"
 print("IPv6 offline checks: OK")

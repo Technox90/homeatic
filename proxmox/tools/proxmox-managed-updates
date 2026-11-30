@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Opt-in updates of existing Proxmox-managed files. No guest creation or reset."""
 import datetime
+import contextlib
 import fcntl
 import ipaddress
 import json
@@ -652,7 +653,7 @@ def ipv6_vm_active(gid, iface, addr):
     return False
 
 def ipv6_vm_addresses(gid, uuid):
-    output = ipv6_qga_exec(gid, "nmcli", "-g", "ipv6.addresses",
+    output = ipv6_qga_exec(gid, "nmcli", "--escape", "no", "-g", "ipv6.addresses",
                           "connection", "show", "uuid", uuid).strip()
     return {ipaddress.IPv6Interface(value.strip()) for value in re.split(r"[\n,;]+", output)
             if value.strip() not in ("", "--")}
@@ -748,7 +749,8 @@ def ipv6_cli(args):
             return 0
         if int(args[1]) == cfg["host_id"]:
             raise ValueError("Gast-ID kollidiert mit IPv6-Host-ID")
-        ipv6_targets(cfg)
+        with contextlib.redirect_stdout(sys.stderr):
+            ipv6_targets(cfg)
         print(ipv6_address(cfg, args[1]))
         return 0
     if len(args) != 4 or args[0] not in ("--ipv6-plan", "--ipv6-apply", "--ipv6-save"):
