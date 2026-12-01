@@ -1,12 +1,18 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V186 · 01.12.2026**  
+> **Aktueller Stand: V187 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
+--------------------------------------------------------
+- Neuer Befehl `proxmox-status-report` (auch über Hauptmenü → Info / Diagnose): nur lesender Bericht zu System, Storage, Gästen (RAM, LXC-Disk, Autostart, QEMU Guest Agent), geplanten Backup-Jobs und letzten Backups, fehlgeschlagenen Diensten, Timern, Dashboard, Installer-Update, ausstehenden Paket-Updates und Journal-Fehlern, mit Bewertung am Ende. Keine Passwörter/Tokens. Gespeichert unter `/home/diagnose/proxmox-status-*.txt` (10 neueste bleiben). `--check` liefert Exit-Code 1 bei Warnungen und dient als Smoke-Test.
+- Diagnose-Dateien `diagnose-<typ>-TT-MM-HH-MM[-N].txt` (Dashboard-Patches, PVE-UPS usw.) werden beim Start je Typ auf die 10 neuesten begrenzt; andere Dateien und Ordner bleiben unberührt.
+- Offline-Tests für Statusbericht (nachgebaute pvesh/qm/systemctl) und Diagnose-Begrenzung.
 
 01.12.2026 – V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
 --------------------------------------------------------

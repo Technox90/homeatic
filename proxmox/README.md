@@ -4,7 +4,18 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V186 · 01.12.2026**
+**Installationskandidat: V187 · 01.12.2026**
+
+## V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
+
+- Neuer Befehl `proxmox-status-report` (auch über Hauptmenü → Info / Diagnose): nur lesender Bericht zu System, Storage, Gästen (RAM, LXC-Disk, Autostart, QEMU Guest Agent), geplanten Backup-Jobs und letzten Backups, fehlgeschlagenen Diensten, Timern, Dashboard, Installer-Update, ausstehenden Paket-Updates und Journal-Fehlern, mit Bewertung am Ende. Keine Passwörter/Tokens. Gespeichert unter `/home/diagnose/proxmox-status-*.txt` (10 neueste bleiben). `--check` liefert Exit-Code 1 bei Warnungen und dient als Smoke-Test.
+- Diagnose-Dateien `diagnose-<typ>-TT-MM-HH-MM[-N].txt` (Dashboard-Patches, PVE-UPS usw.) werden beim Start je Typ auf die 10 neuesten begrenzt; andere Dateien und Ordner bleiben unberührt.
+- Offline-Tests für Statusbericht (nachgebaute pvesh/qm/systemctl) und Diagnose-Begrenzung.
+
+```bash
+proxmox-status-report          # Bericht anzeigen und speichern
+proxmox-status-report --check  # Exit-Code 1 bei Warnungen (Smoke-Test)
+```
 
 ## V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
 
@@ -415,6 +426,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
+
+- `proxmox-status-report` mit Bewertung und `--check`, Diagnose-Logs je Typ auf 10 begrenzt.
+
 ### V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
 
 - Nur noch 10 APT-Logs/-Backups, Root-Disk-Warnung beim Start, Dashboard-Pin mit USV-Fix.
@@ -430,9 +445,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
 
 - Lokales IPv6 im Installer, HAOS-Startprofil, sichere Einzelbefehle und Timeout-Behandlung.
-
-### V182 · Lokales Dual Stack und sichere Docker-Wartung
-
-- Optionale feste ULA-Adressen für Host und unterstützte Gäste, Healthcheck-Retry und unabhängige Speicherwartung.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

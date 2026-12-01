@@ -35,6 +35,37 @@ prune_keep_newest_v186() {
     return 0
 }
 
+# V187: Diagnose-Dateien der Form diagnose-<typ>-TT-MM-HH-MM[-N].txt (Dashboard-
+# Patches, PVE-UPS usw.) entstehen bei jedem Lauf neu. Je Typ bleiben die
+# <anzahl> neuesten (nach Änderungszeit); andere Dateien bleiben unberührt.
+prune_diagnose_groups_v187() {
+    local dir="${1:-$DIAGNOSE_ROOT}" keep="${2:-10}"
+    [[ -d "$dir" && "$keep" =~ ^[0-9]+$ ]] || return 0
+    command -v python3 >/dev/null 2>&1 || return 0
+    python3 - "$dir" "$keep" <<'PY_PRUNE_DIAGNOSE_V187' || true
+import collections, os, re, sys
+directory, keep = sys.argv[1], int(sys.argv[2])
+pattern = re.compile(r"^(diagnose-.+?)-\d{2}-\d{2}-\d{2}-\d{2}(?:-\d+)?\.txt$")
+groups = collections.defaultdict(list)
+for name in os.listdir(directory):
+    path = os.path.join(directory, name)
+    match = pattern.match(name)
+    if match and os.path.isfile(path) and not os.path.islink(path):
+        groups[match.group(1)].append((os.path.getmtime(path), path))
+removed = 0
+for entries in groups.values():
+    entries.sort(reverse=True)
+    for _, path in entries[keep:]:
+        try:
+            os.unlink(path)
+            removed += 1
+        except OSError:
+            pass
+if removed:
+    print(f"  \u25cf Diagnose-Logs aufgeräumt: {removed} ältere Dateien entfernt (je Typ bleiben {keep}).")
+PY_PRUNE_DIAGNOSE_V187
+}
+
 proxmox_backup_secrets_v139() {
     install -d -m 0700 -o root -g root "$PROXMOX_SECRET_DIR" "$PROXMOX_SECRET_BACKUP_DIR"
 

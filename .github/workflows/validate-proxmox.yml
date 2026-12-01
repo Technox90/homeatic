@@ -56,9 +56,13 @@ jobs:
       - name: Updater isolated regression tests
         run: bash proxmox/tests/test-auto-updater.sh
 
-      - name: V186 Log-/Backup-Begrenzung und Root-Disk-Prüfung
+      - name: V186/V187 Log-Begrenzung, Root-Disk-Prüfung und Statusbericht
         run: |
           bash proxmox/tests/test-prune.sh
+          bash proxmox/tests/test-prune-diagnose.sh
+          bash proxmox/tests/test-status-report.sh
+          grep -q '^install_status_report_tool_v187$' proxmox/proxmox.sh
+          grep -q '^prune_diagnose_groups_v187 "$DIAGNOSE_ROOT" 10$' proxmox/proxmox.sh
           grep -q '^root_disk_health_v186$' proxmox/proxmox.sh
           grep -q 'prune_keep_newest_v186 "$DIAGNOSE_ROOT" "apt-no-subscription-" 9' proxmox/proxmox.sh
           python3 proxmox/check-pins.py
