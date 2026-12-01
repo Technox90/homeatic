@@ -47,42 +47,220 @@ function decimalTransferRate(v){
      return originalDraw.call(this,id,series,opt);
    };
  }
- // V188: Temperaturdiagramme passen ihren Bereich automatisch an:
- // niedrigster sichtbarer Wert − 5 °C bis höchster Wert + 5 °C.
- // Sensoren, die im Zeitraum nie mindestens 10 °C melden (z. B. fehlende GPU = 0),
- // werden nicht gezeichnet und nicht in der Legende gelistet; einzelne
- // Aussetzer unter 10 °C werden übersprungen statt als Absturz gezeichnet.
+ // V190: Verlauf – verständliche Titel, Symbole mit Erklärung (abschaltbar),
+ // keine doppelten Werte, anwendungsspezifische Skalierung und Achsen-
+ // beschriftung, die nicht mehr abgeschnitten wird. Ersetzt den V188-Block.
+ const historyPrefsKey='proxmoxHistoryPrefs';
+ const historyDefaults={icons:true,autoscale:true};
+ let historyPrefs={...historyDefaults,...(readLocal(historyPrefsKey,{})||{})};
+ const HISTORY_ICONS={
+   cpu:'M7 7h10v10H7z M9 2v3 M15 2v3 M9 19v3 M15 19v3 M2 9h3 M2 15h3 M19 9h3 M19 15h3',
+   board:'M4 4h16v16H4z M8 8h4v4H8z M15 8h1.5 M15 12h1.5 M8 16h8',
+   memory:'M3 8h18v8H3z M7 8v8 M11 8v8 M15 8v8 M6 16v3 M18 16v3',
+   power:'M13 2L4 14h7l-1 8 9-12h-7z',
+   network:'M8 20V4 M4 8l4-4 4 4 M16 4v16 M12 16l4 4 4-4',
+   disk:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
+   load:'M4 18a8 8 0 1 1 16 0 M12 18l4-6 M12 6v1 M6.3 8.3l.7.7 M17.7 8.3l-.7.7',
+   temp:'M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z M12 10v6'
+ };
+ const HISTORY_CHARTS={
+   cCpu:{title:'CPU-Auslastung & I/O-Wartezeit',icon:'cpu',scale:'percent',
+     labels:{'CPU':'CPU-Auslastung','I/O Wait':'I/O-Wartezeit'},
+     tip:'CPU-Auslastung: wie stark die Prozessorkerne arbeiten. I/O-Wartezeit: Anteil der Zeit, in der die CPU auf Festplatten oder SSDs wartet. Dauerhaft hohe Wartezeit deutet auf einen langsamen oder überlasteten Datenträger hin.'},
+   cTemp:{title:'Mainboard-Temperaturen',icon:'board',scale:'temp',
+     labels:{'Mainboard':'Mainboard','VRM':'Spannungswandler (VRM)','PCH':'Chipsatz (PCH)'},
+     dropWhenVisible:{cpu_temp:'cCpuGpu'},
+     tip:'Temperaturen von Mainboard, Spannungswandlern (VRM) und Chipsatz (PCH). Die CPU-Temperatur steht im Diagramm „CPU-, GPU- & SSD-Temperatur“. Sensoren ohne Messwert werden ausgeblendet.'},
+   cMem:{title:'Arbeitsspeicher & Systemlaufwerk',icon:'memory',scale:'percent',
+     labels:{'RAM':'RAM belegt','Disk':'Systemlaufwerk belegt'},
+     tip:'Belegung des Arbeitsspeichers (RAM) und des Proxmox-Systemlaufwerks in Prozent. Linux nutzt freien RAM auch als Cache; entscheidend ist ein dauerhafter Anstieg.'},
+   cPower:{title:'Stromverbrauch',icon:'power',scale:'watts',hideZero:true,
+     labels:{'System':'Gesamtserver (IPMI)','CPU Package':'CPU gesamt','Cores':'CPU-Kerne','DRAM':'Arbeitsspeicher','GPU':'Grafikkarte'},
+     tip:'Leistungsaufnahme in Watt. Gesamtserver: Messung über IPMI/Netzteil, falls vorhanden. CPU gesamt, CPU-Kerne und Arbeitsspeicher: Intel-RAPL-Messung des Prozessors. Quellen ohne Messwert werden ausgeblendet.'},
+   cNet:{title:'Netzwerk-Durchsatz',icon:'network',scale:'rate',
+     labels:{'Download':'Empfangen','Upload':'Gesendet'},
+     tip:'Datenmenge pro Sekunde über das Netzwerk des Hosts: Empfangen (Download) und Gesendet (Upload).'},
+   cIO:{title:'Datenträger-Durchsatz',icon:'disk',scale:'rate',
+     labels:{'Lesen':'Lesen','Schreiben':'Schreiben'},
+     tip:'Lese- und Schreibgeschwindigkeit der Datenträger des Hosts. Spitzen entstehen zum Beispiel bei Backups, Updates oder Paperless-Importen.'},
+   cLoad:{title:'Systemlast (Load Average)',icon:'load',scale:'load',
+     labels:{'1 min':'Ø 1 Minute','5 min':'Ø 5 Minuten','15 min':'Ø 15 Minuten'},
+     tip:'Durchschnittliche Zahl laufender oder wartender Prozesse über 1, 5 und 15 Minuten. Faustregel: Werte unter der Zahl der CPU-Kerne sind unkritisch.'},
+   cCpuGpu:{title:'CPU-, GPU- & SSD-Temperatur',icon:'temp',scale:'temp',
+     labels:{},
+     tip:'Temperatur von Prozessor, Grafikkarte und SSD/NVMe. Sensoren ohne Messwert (z. B. keine Grafikkarte) werden ausgeblendet.'}
+ };
+ const TEMP_MIN_VALID=10, PAD=5;
+ function historyVisible(id){const el=typeof document.getElementById==='function'?document.getElementById(id):null;return !!(el&&el.offsetParent!==null)}
+ function historyScale(kind,lo,hi,opt){
+   if(!historyPrefs.autoscale||!Number.isFinite(lo)||!Number.isFinite(hi))return {min:opt.min??0,max:opt.max};
+   let min,max;
+   if(kind==='temp'){min=Math.floor(lo-PAD);max=Math.ceil(hi+PAD)}
+   else if(kind==='percent'){min=Math.max(0,Math.floor(lo-PAD));max=Math.min(100,Math.ceil(hi+PAD))}
+   else if(kind==='watts'){min=Math.max(0,Math.floor(lo-PAD));max=Math.ceil(hi+PAD)}
+   else if(kind==='load'){min=0;max=Math.ceil((hi+0.5)*2)/2}
+   else if(kind==='rate'){min=0;max=hi>0?hi*1.1:1}
+   else return {min:opt.min??0,max:opt.max};
+   if(!(max>min))max=min+1;
+   return {min,max};
+ }
+ function historyTicks(min,max){
+   const raw=(max-min)/4, mag=Math.pow(10,Math.floor(Math.log10(raw)));
+   const step=[1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=raw)||raw;
+   const ticks=[];
+   for(let v=Math.ceil(min/step-1e-9)*step;v<=max+step*1e-9;v+=step)ticks.push(Number(v.toPrecision(12)));
+   return ticks.length>=2?ticks:[min,max];
+ }
+ function prepareHistory(id,series){
+   const meta=HISTORY_CHARTS[id];
+   const rows=(typeof hist!=='undefined'&&Array.isArray(hist))?hist:[];
+   const palette=(typeof colors!=='undefined'&&Array.isArray(colors))?colors:['#64a7ff','#9b7cff','#37d996','#ffbd4a','#ff7080'];
+   const kept=[];let lo=Infinity,hi=-Infinity;
+   series.forEach((s,si)=>{
+     const other=meta.dropWhenVisible&&meta.dropWhenVisible[s.key];
+     if(other&&historyVisible(other))return;
+     const valid=v=>Number.isFinite(v)&&(meta.scale==='temp'?v>=TEMP_MIN_VALID:v>=0);
+     let found=false,nonZero=false,slo=Infinity,shi=-Infinity;
+     for(const row of rows){
+       if(row[s.key]===null||row[s.key]===undefined)continue;
+       const v=Number(row[s.key]);
+       if(!valid(v))continue;
+       found=true;if(v>0)nonZero=true;if(v<slo)slo=v;if(v>shi)shi=v;
+     }
+     if(!found||(meta.hideZero&&!nonZero))return;
+     lo=Math.min(lo,slo);hi=Math.max(hi,shi);
+     kept.push({...s,valid,label:meta.labels[s.label]||s.label,color:s.color||palette[si%palette.length]});
+   });
+   return {rows,kept,lo,hi};
+ }
+ function drawHistory(id,series,opt){
+   const meta=HISTORY_CHARTS[id];
+   if(typeof document==='undefined'||typeof document.getElementById!=='function')return false;
+   const c=document.getElementById(id);
+   if(!meta||!c||typeof timeLabel!=='function')return false;
+   const r=c.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1);
+   c.width=Math.floor(r.width*dpr);c.height=Math.floor(r.height*dpr);
+   const x=c.getContext('2d');x.scale(dpr,dpr);
+   const w=r.width,h=r.height;
+   x.clearRect(0,0,w,h);
+   const {rows,kept,lo,hi}=prepareHistory(id,series);
+   if(!rows.length)return true;
+   if(!kept.length){
+     x.fillStyle='#92a4bc';x.font='13px system-ui';x.textAlign='center';
+     x.fillText('Keine Messquelle verfügbar',w/2,h/2);
+     return true;
+   }
+   const fmt=(meta.scale==='rate'&&typeof decimalTransferRate==='function')?decimalTransferRate:(opt.y||(v=>String(Math.round(v*100)/100)));
+   const {min,max}=historyScale(meta.scale,lo,hi,opt);
+   const ymax=Number.isFinite(max)?max:(typeof niceMax==='function'?niceMax(hi*1.08):hi*1.1||1);
+   const ymin=min;
+   const ticks=historyTicks(ymin,ymax);
+   x.font='11px system-ui';
+   const labelWidth=Math.max(...ticks.map(t=>x.measureText(fmt(t)).width));
+   const p={l:Math.max(40,Math.ceil(labelWidth)+14),r:12,t:20,b:28},iw=w-p.l-p.r,ih=h-p.t-p.b;
+   const t0=rows[0].ts,t1=rows[rows.length-1].ts||t0+1,span=Math.max(1,t1-t0);
+   const yOf=v=>p.t+(ymax-v)/(ymax-ymin)*ih;
+   x.strokeStyle='#28364b';x.lineWidth=1;x.fillStyle='#92a4bc';
+   for(const t of ticks){
+     const yy=yOf(t);
+     x.beginPath();x.moveTo(p.l,yy);x.lineTo(w-p.r,yy);x.stroke();
+     x.textAlign='right';x.textBaseline='middle';x.fillText(fmt(t),p.l-7,yy);
+   }
+   for(let i=0;i<=4;i++){
+     const xx=p.l+iw*i/4;
+     x.textAlign='center';x.textBaseline='top';
+     x.fillText(timeLabel(t0+span*i/4,span),xx,h-p.b+7);
+   }
+   x.save();x.beginPath();x.rect(p.l,p.t-1,iw,ih+2);x.clip();
+   kept.forEach(s=>{
+     x.strokeStyle=s.color;x.lineWidth=2;x.beginPath();
+     let started=false;
+     for(const row of rows){
+       const raw=row[s.key];
+       const v=(raw===null||raw===undefined)?NaN:Number(raw);
+       if(!s.valid(v)){started=false;continue}
+       const xx=p.l+(row.ts-t0)/span*iw,yy=yOf(v);
+       if(!started){x.moveTo(xx,yy);started=true}else{x.lineTo(xx,yy)}
+     }
+     x.stroke();
+   });
+   x.restore();
+   let lx=p.l;
+   kept.forEach(s=>{
+     x.fillStyle=s.color;x.fillRect(lx,p.t-13,10,3);
+     x.fillStyle='#d7e4f4';x.textAlign='left';x.textBaseline='middle';
+     x.fillText(s.label,lx+15,p.t-11);
+     lx+=x.measureText(s.label).width+42;
+   });
+   return true;
+ }
  if(typeof draw==='function'){
-   const TEMP_CHARTS={cCpuGpu:true,cTemp:true};
-   const TEMP_MIN_VALID=10, TEMP_PAD=5;
-   const drawBeforeTempScale=draw;
+   const drawBeforeHistory=draw;
    draw=function(id,series,opt={}){
-     const rows=(typeof hist!=='undefined'&&Array.isArray(hist))?hist:[];
-     if(!TEMP_CHARTS[id]||!rows.length)return drawBeforeTempScale.call(this,id,series,opt);
-     const palette=(typeof colors!=='undefined'&&Array.isArray(colors))?colors:[];
-     const kept=[];
-     let lo=Infinity, hi=-Infinity;
-     series.forEach((s,si)=>{
-       const key='__v188_'+s.key;
-       let found=false;
-       rows.forEach(row=>{
-         const v=Number(row[s.key]);
-         if(Number.isFinite(v)&&v>=TEMP_MIN_VALID){
-           row[key]=v; found=true;
-           if(v<lo)lo=v;
-           if(v>hi)hi=v;
-         }else{
-           delete row[key];
-         }
-       });
-       // Farbe des Originalindex behalten, damit CPU/SSD ihre Farbe nicht wechseln.
-       if(found)kept.push({...s,key,color:s.color||palette[si%(palette.length||1)]});
-     });
-     if(!kept.length)return drawBeforeTempScale.call(this,id,kept,opt);
-     const min=Math.floor(lo-TEMP_PAD), max=Math.ceil(hi+TEMP_PAD);
-     return drawBeforeTempScale.call(this,id,kept,{...opt,min,max:max>min?max:min+1});
+     try{if(HISTORY_CHARTS[id]&&drawHistory(id,series,opt))return}
+     catch(e){console.error('Verlauf',id,e)}
+     return drawBeforeHistory.call(this,id,series,opt);
    };
  }
+ function historyIcon(name){
+   const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');
+   svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');
+   const path=document.createElementNS(ns,'path');path.setAttribute('d',HISTORY_ICONS[name]);svg.append(path);
+   return svg;
+ }
+ function applyHistoryTitles(){
+   for(const [id,meta] of Object.entries(HISTORY_CHARTS)){
+     const h3=document.getElementById(id)?.closest('.chart')?.querySelector('h3');
+     if(!h3)continue;
+     const state=meta.title+'|'+historyPrefs.icons;
+     if(h3.dataset.v190===state)continue;
+     h3.dataset.v190=state;h3.classList.add('v190Title');
+     const parts=[];
+     if(historyPrefs.icons){
+       const icon=document.createElement('span');
+       icon.className='v190Icon';icon.tabIndex=0;icon.setAttribute('role','img');
+       icon.setAttribute('aria-label',meta.title+': '+meta.tip);icon.dataset.tip=meta.tip;
+       icon.append(historyIcon(meta.icon));parts.push(icon);
+     }
+     const text=document.createElement('span');text.textContent=meta.title;parts.push(text);
+     h3.replaceChildren(...parts);
+   }
+ }
+ function installHistoryStyle(){
+   if(document.getElementById('v190HistoryStyle'))return;
+   const st=document.createElement('style');st.id='v190HistoryStyle';
+   st.textContent='.chart h3.v190Title{display:flex;align-items:center;gap:7px}'
+    +'.v190Icon{position:relative;display:inline-flex;width:18px;height:18px;flex:0 0 18px;color:#64a7ff;cursor:help;border-radius:5px;outline:none}'
+    +'.v190Icon svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}'
+    +'.v190Icon:hover,.v190Icon:focus-visible{color:#9b7cff}'
+    +'.v190Icon::after{content:attr(data-tip);position:absolute;left:0;top:calc(100% + 8px);z-index:50;width:max-content;max-width:320px;padding:9px 11px;border-radius:8px;border:1px solid #28364b;background:#0d1622;color:#dce8f7;font:400 12px/1.45 system-ui;box-shadow:0 10px 28px rgba(0,0,0,.45);white-space:normal;opacity:0;visibility:hidden;transform:translateY(-3px);transition:opacity .15s,transform .15s;pointer-events:none}'
+    +'.v190Icon:hover::after,.v190Icon:focus::after{opacity:1;visibility:visible;transform:none}';
+   document.head.append(st);
+ }
+ function saveHistoryPrefs(){
+   saveLocal(historyPrefsKey,historyPrefs);
+   applyHistoryTitles();
+   if(typeof charts==='function'&&typeof hist!=='undefined'&&hist.length)charts();
+ }
+ function installHistorySettings(){
+   if(document.getElementById('v190HistorySettings'))return;
+   const anchor=document.getElementById('settingsSave')?.closest('.modalButtons');if(!anchor)return;
+   const panel=document.createElement('section');panel.id='v190HistorySettings';panel.className='browserTabSettings';
+   const h=document.createElement('h3');h.textContent='Verlauf-Diagramme';
+   const p=document.createElement('p');p.textContent='Individuell für diesen Browser.';
+   panel.append(h,p);
+   for(const [key,label] of [['icons','Symbole mit Erklärung beim Überfahren'],['autoscale','Achsen automatisch an die Werte anpassen']]){
+     const l=document.createElement('label'),i=document.createElement('input');
+     i.type='checkbox';i.checked=!!historyPrefs[key];i.dataset.v190Pref=key;
+     i.addEventListener('change',()=>{historyPrefs[key]=i.checked;saveHistoryPrefs()});
+     l.append(i,document.createTextNode(' '+label));panel.append(l);
+   }
+   anchor.before(panel);
+ }
+ function historyTick(){if(typeof document.getElementById!=='function')return;try{installHistoryStyle();applyHistoryTitles();installHistorySettings()}catch(e){console.error('Verlauf',e)}}
+ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',historyTick);else historyTick();
+ window.setInterval(historyTick,2000);
+ window.addEventListener('storage',e=>{if(e.key===historyPrefsKey){historyPrefs={...historyDefaults,...(readLocal(historyPrefsKey,{})||{})};document.querySelectorAll('[data-v190-pref]').forEach(i=>{i.checked=!!historyPrefs[i.dataset.v190Pref]});saveHistoryPrefs()}});
 function localHostPower(d){
   const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
   if(valid(d.system_power_w))return {value:d.system_power_w,total:true,label:'Gesamtserver via IPMI/DCMI'};
