@@ -61,6 +61,9 @@ jobs:
           bash proxmox/tests/test-prune.sh
           bash proxmox/tests/test-prune-diagnose.sh
           bash proxmox/tests/test-status-report.sh
+          bash proxmox/tests/test-backup-now.sh
+          grep -q '^install_backup_tools_v189$' proxmox/proxmox.sh
+          grep -q 'OnCalendar=\*-\*-\* 01:15:00' proxmox/proxmox.sh
           grep -q '^install_status_report_tool_v187$' proxmox/proxmox.sh
           grep -q '^prune_diagnose_groups_v187 "$DIAGNOSE_ROOT" 10$' proxmox/proxmox.sh
           grep -q '^root_disk_health_v186$' proxmox/proxmox.sh
@@ -497,7 +500,9 @@ jobs:
           grep -q 'proxmox-pushover-config' proxmox/proxmox.sh
           grep -q 'AUTO_UPDATE_TIME' proxmox/tools/proxmox-auto-updater-config
           grep -q 'DROPIN_DIR="/etc/systemd/system/${TIMER}.d"' proxmox/tools/proxmox-auto-updater-config
-          test "$(wc -c < proxmox/proxmox.sh)" -lt 700000
+          # Schutz gegen ein erneut eingebettetes Dashboard-Modul (~1 MB). Harte Grenze
+          # für Self-Update/Monitor/Managed-Updates ist 4 MiB. V189: 700 kB -> 800 kB.
+          test "$(wc -c < proxmox/proxmox.sh)" -lt 800000
 
       - name: V158 dashboard system footer
         run: |

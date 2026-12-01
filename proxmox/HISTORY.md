@@ -1,12 +1,18 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V188 · 01.12.2026**  
+> **Aktueller Stand: V189 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
+--------------------------------------------------------
+- Neuer Befehl `proxmox-backup-jetzt [VMID …]`: startet sofort ein Backup (Host-Daten + alle oder gewählte Gäste) auf den Speicher des Backup-Jobs, zeigt den Fortschritt live und **beendet sich selbst**, sobald das Backup fertig ist, mit Zusammenfassung (Exit 1 bei Fehlern). Strg+C oder getrennte SSH-Verbindung beenden nur die Anzeige; ein erneuter Aufruf zeigt ein laufendes Backup wieder an statt ein zweites zu starten.
+- Neues Host-Backup `proxmox-host-backup` mit Timer täglich 01:15 (vor dem Gäste-Backup): sichert, was vzdump nicht erfasst – `/home/Data` (u. a. Uptime-Kuma-Daten als Bind-Mount, Setup-Profile, lokale CA), `/root/passwort`, `/etc/pve`, Netzwerk-/APT-/systemd-Konfiguration und `/usr/local/sbin` – als tar.zst unter `<Backup-Speicher>/host-backup/<host>/`; 14 neueste bleiben. Ohne Backup-Job wird nichts getan.
+- Statusbericht prüft das Alter des letzten Host-Backups und kürzt lange Fehlermeldungen in der Backup-Liste.
 
 01.12.2026 – V188 · Automatische Skalierung der Temperaturdiagramme
 --------------------------------------------------------
