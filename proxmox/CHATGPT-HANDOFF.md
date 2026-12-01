@@ -11,12 +11,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V185
+- Aktueller Installationskandidat: V186
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V186: APT-Logs/-Backups auf 10 begrenzt (`prune_keep_newest_v186`), Root-Disk-Prüfung beim Start (`root_disk_health_v186`, Warnung ab 80/90 %), `PROXMOX_MODULE_REF` = V185-Release-Commit (USV-Fix aktiv), CI lehnt Pins außerhalb von main ab.
 
 V185: Quellen modular unter `proxmox/src/`, 45 eingebettete Skripte als eigene Dateien, zentrale `proxmox/VERSION`, Build-Check in der CI, Lint-Workflow mit ShellCheck/Pyflakes/Pin-Hinweis. Bugfix PVE-UPS-Statusausgabe (Pipe vor Python-Heredoc). Dashboard-Modul-Fix wird erst mit neuem `PROXMOX_MODULE_REF` aktiv. `PROXMOX_MODULE_REF` und `TOOLS_REF` zeigen auf den V183-Release-Commit auf main (vorher loser Commit bzw. Neben-Branch). Pins immer nur auf main-Commits setzen; `python3 proxmox/check-pins.py` prüft das.
 

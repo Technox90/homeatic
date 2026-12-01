@@ -147,10 +147,53 @@ persist_install_secrets_v107() {
 header "PROXMOX REPOSITORIES · NO-SUBSCRIPTION"
 ensure_pve_no_subscription_repositories_v109
 
+# V186: Root-Disk beim Start prüfen. Image-Cache (/home/img), Proxmox-"local"
+# (/var/lib/vz), Backups und Downloads liegen oft auf derselben Root-Disk wie
+# Proxmox selbst. Läuft sie voll, sind Host und Weboberfläche betroffen.
+# Nur Hinweis, nie Abbruch und keine automatische Löschung.
+ROOT_DISK_WARN_PCT_V186=80
+ROOT_DISK_CRIT_PCT_V186=90
+
+root_disk_health_v186() {
+    local line="" size_kb=0 avail_kb=0 use=0 dir="" size=""
+    line="$(df -Pk / 2>/dev/null | awk 'NR==2 {gsub("%","",$5); print $2, $4, $5}')" || return 0
+    read -r size_kb avail_kb use <<<"$line" || return 0
+    [[ "$size_kb" =~ ^[0-9]+$ && "$avail_kb" =~ ^[0-9]+$ && "$use" =~ ^[0-9]+$ ]] || return 0
+
+    local free_gb=$(( avail_kb / 1024 / 1024 ))
+    local total_gb=$(( size_kb / 1024 / 1024 ))
+
+    if (( use < ROOT_DISK_WARN_PCT_V186 )); then
+        ok "Root-Disk: ${use}% belegt, ${free_gb} von ${total_gb} GB frei."
+        return 0
+    fi
+
+    if (( use >= ROOT_DISK_CRIT_PCT_V186 )); then
+        warn "Root-Disk KRITISCH: ${use}% belegt, nur ${free_gb} von ${total_gb} GB frei."
+    else
+        warn "Root-Disk: ${use}% belegt, ${free_gb} von ${total_gb} GB frei."
+    fi
+
+    echo "    Größte Verbraucher auf der Root-Disk:"
+    for dir in /home/img /var/lib/vz /home/backups /home/downloads /home/diagnose /var/log; do
+        [[ -d "$dir" ]] || continue
+        # Nur Ordner auf derselben Partition wie / zählen (z. B. kein NAS-Mount).
+        [[ "$(stat -c %d "$dir" 2>/dev/null)" == "$(stat -c %d / 2>/dev/null)" ]] || continue
+        size="$(timeout 20 du -xsh "$dir" 2>/dev/null | awk '{print $1}' || true)"
+        printf '      %-18s %s\n' "$dir" "${size:-?}"
+    done
+    echo "    Tipp: alte ISOs/Images unter /home/img und alte Backups unter /home/backups prüfen."
+    echo "          Für viel Cache einen größeren Storage verwenden (Wartung & Einstellungen)."
+    return 0
+}
+
 # Nicht verwendete Ceph-Quellen anschließend komplett deaktivieren. Bei einer
 # realen Ceph-Konfiguration bleiben die zuvor auf No-Subscription umgestellten
 # Ceph-Quellen aktiv.
 disable_unused_ceph_repositories_v97
+
+# V186: Speicherplatz der Root-Disk anzeigen bzw. rechtzeitig warnen.
+root_disk_health_v186
 
 # Subscription-Popup/Nag-Removal ebenfalls sofort beim Scriptstart aktivieren
 # und updatefest über den vorhandenen DPkg-Hook halten.

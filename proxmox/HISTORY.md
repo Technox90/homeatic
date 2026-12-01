@@ -1,12 +1,18 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V185 · 01.12.2026**  
+> **Aktueller Stand: V186 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
+--------------------------------------------------------
+- Jeder Installer-Start legte ein neues `apt-no-subscription-…log` und ein APT-Backup an; jetzt bleiben jeweils nur die 10 neuesten erhalten (`prune_keep_newest_v186`, löscht nur Einträge mit festem Präfix im jeweiligen Ordner).
+- Root-Disk-Prüfung beim Start: Belegung und freier Platz werden angezeigt; ab 80 % Warnung, ab 90 % kritisch, jeweils mit den größten Verbrauchern auf der Root-Disk (Image-Cache, local, Backups, Downloads, Logs). Nur Hinweis, kein Abbruch, keine automatische Löschung.
+- `PROXMOX_MODULE_REF` auf den V185-Release-Commit gesetzt: Der Fix für die USV-Leistungsausgabe im Dashboard-Modul ist damit aktiv. Die CI lehnt Pins ab, die nicht auf main liegen.
 
 01.12.2026 – V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
 --------------------------------------------------------
