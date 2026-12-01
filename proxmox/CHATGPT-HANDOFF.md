@@ -9,12 +9,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Repository: `Technox90/homeatic`
 - Branch: `main`
 - Master-Installer: `proxmox/proxmox.sh`
-- Aktueller Installationskandidat: V183
+- Aktueller Installationskandidat: V184
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh`
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V184: Self-Update und Update-Monitor nur aus dem neuesten GitHub-Release (nicht main), Versionskopf muss zum Tag passen, kein Downgrade. Fremdskripte über `run_remote_script_v184` erst nach Download-/Syntaxprüfung. `history.txt` entfernt, `HISTORY.md` ist die einzige Historie. Pi-hole-Standardpasswort bewusst unverändert.
 
 V183: Einzeln geprüfte QGA/NetworkManager-Befehle, keine Gast-Shell für VM-IPv6, idempotente Adressvergabe und Abbruch der VM-Konfiguration bei Timeout. IPv6-Opt-in in der normalen Installationskonfiguration, ULA für HAOS vor Erststart, LXC-Synchronisierung am Ende der Installation. Pausierte Konfigurationen bleiben pausiert.
 
@@ -321,8 +323,8 @@ V151 ersetzt das persönliche V150-Branding durch eine vollständig generische L
 ### Repository
 
 ```text
-dashboard/branding-v151.css
-dashboard/branding-v151.js
+dashboard/branding-v154.css
+dashboard/branding-v154.js
 dashboard/assets/logo.png
 dashboard/assets/favicon.png
 ```
@@ -405,7 +407,6 @@ Vollständige nachvollziehbare History:
 
 ```text
 proxmox/HISTORY.md
-proxmox/history.txt
 ```
 
 Neue Versionen müssen immer oben dokumentiert werden.
@@ -428,7 +429,7 @@ Kopiere ab hier in einen neuen Chat:
 ```text
 Wir arbeiten am Proxmox-Projekt im GitHub-Repository Technox90/homeatic auf Branch main.
 
-Bitte lies zuerst pro­xmox/CHATGPT-HANDOFF.md und verwende diese Datei als aktuellen technischen Stand. Prüfe danach den aktuellen Stand von pro­xmox/proxmox.sh, pro­xmox/history.txt, pro­xmox/README.md und bei Bedarf pro­xmox/tools/proxmox-external-urls.
+Bitte lies zuerst pro­xmox/CHATGPT-HANDOFF.md und verwende diese Datei als aktuellen technischen Stand. Prüfe danach den aktuellen Stand von pro­xmox/proxmox.sh, pro­xmox/HISTORY.md, pro­xmox/README.md und bei Bedarf pro­xmox/tools/proxmox-external-urls.
 
 Wichtig:
 - Produktive Namen und Pfade nicht eigenmächtig ändern.

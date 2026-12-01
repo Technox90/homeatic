@@ -4,7 +4,15 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V183 · 01.12.2026**
+**Installationskandidat: V184 · 01.12.2026**
+
+## V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
+
+- Installer-Self-Update und Update-Monitor laden nur noch das neueste GitHub-Release (`/releases/latest`), nicht mehr den aktuellen `main`-Stand. Releases entstehen erst nach erfolgreicher CI auf genau diesem Commit. Der Versionskopf muss zum Release-Tag passen; ältere oder gleiche Versionen werden nie installiert (kein Downgrade). Bei Fehlern startet der vorhandene Installer unverändert weiter.
+- Fremdskripte (Storage-Share-Helper, Community-App-Updater, CrowdSec) werden nicht mehr direkt per `bash -c "$(curl …)"` ausgeführt, sondern vollständig geladen, auf Inhalt und Bash-Syntax geprüft und erst dann gestartet. Vaultwarden-Backup-Tools kommen aus demselben festgepinnten Commit wie alle anderen Tools.
+- Aufräumen: veraltete Branding-Dateien V151/V153 und die doppelte `history.txt` entfernt; `HISTORY.md` ist die einzige Versionshistorie. Neuer Offline-Test für das Self-Update und zusätzlicher ShellCheck-Workflow. Pi-hole-Standardpasswort bleibt unverändert.
+
+Bestehende Installationen bis V183 holen sich V184 noch einmal auf dem bisherigen Weg aus `main`; ab V184 gelten nur noch Releases. Ein lokal neuerer Installer (z. B. ein Test-Stand) wird nicht mehr überschrieben.
 
 ## V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
 
@@ -320,8 +328,8 @@ Basisquellen:
 dashboard/collector.py
 dashboard/app.py
 dashboard/index.html
-dashboard/branding-v151.css
-dashboard/branding-v151.js
+dashboard/branding-v154.css
+dashboard/branding-v154.js
 dashboard/assets/logo.png
 dashboard/assets/favicon.png
 ```
@@ -371,8 +379,6 @@ Die ausführliche, chronologische Historie wird getrennt von dieser aktuellen Be
 
 ➡️ **[HISTORY.md – vollständige nachvollziehbare Versionshistorie](HISTORY.md)**
 
-Zusätzlich bleibt `history.txt` als Text-Kompatibilitätsversion bestehen.
-
 Die belastbare GitHub-Historie reicht aktuell bis V113 zurück. Für frühere Versionsnummern existiert im heutigen Repository keine vollständige belastbare Dokumentation; fehlende Einträge werden deshalb nicht erfunden.
 
 ## Dokumentationsregel für zukünftige Releases
@@ -382,15 +388,18 @@ Bei jeder neuen Installer-Version müssen gemeinsam aktualisiert werden:
 1. `README.md` und `proxmox/proxmox.sh`
 2. `proxmox/README.md`
 3. `proxmox/HISTORY.md`
-4. `proxmox/history.txt`
-5. `proxmox/CHATGPT-HANDOFF.md`
-6. passende GitHub-CI-Tests
+4. `proxmox/CHATGPT-HANDOFF.md`
+5. passende GitHub-CI-Tests
 
-In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuesten Versionen (neueste zuerst). Die vollständige Historie bleibt in HISTORY.md und history.txt erhalten.
+In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuesten Versionen (neueste zuerst). Die vollständige Historie bleibt in HISTORY.md erhalten.
 
 > **Achtung:** Optimal-, Reset- und Neuaufbau-Funktionen können bestehende VMs/LXC oder Dashboard-Daten löschen. Vor destruktiven Aktionen Backups prüfen.
 
 ## Versionsverlauf – letzte 5 Versionen
+
+### V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
+
+- Self-Update nur aus geprüften Releases ohne Downgrade, Fremdskripte erst nach Prüfung ausführen, Aufräumen.
 
 ### V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
 
@@ -407,9 +416,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V180 · Automatische SSD-Speichereinheiten
 
 - Unter 950 MB in MB, ab 950 MB in GB.
-
-### V179 · CPU/RAM-Icon und Update-Timer
-
-- Doppeltes CPU-Icon entfernt; Updateprüfung alle fünf Minuten.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

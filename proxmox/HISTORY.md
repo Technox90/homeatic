@@ -1,12 +1,18 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V183 · 01.12.2026**  
+> **Aktueller Stand: V184 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
+--------------------------------------------------------
+- Installer-Self-Update und Update-Monitor laden nur noch das neueste GitHub-Release (`/releases/latest`), nicht mehr den aktuellen `main`-Stand. Releases entstehen erst nach erfolgreicher CI auf genau diesem Commit. Der Versionskopf muss zum Release-Tag passen; ältere oder gleiche Versionen werden nie installiert (kein Downgrade). Bei Fehlern startet der vorhandene Installer unverändert weiter.
+- Fremdskripte (Storage-Share-Helper, Community-App-Updater, CrowdSec) werden nicht mehr direkt per `bash -c "$(curl …)"` ausgeführt, sondern vollständig geladen, auf Inhalt und Bash-Syntax geprüft und erst dann gestartet. Vaultwarden-Backup-Tools kommen aus demselben festgepinnten Commit wie alle anderen Tools.
+- Aufräumen: veraltete Branding-Dateien V151/V153 und die doppelte `history.txt` entfernt; `HISTORY.md` ist die einzige Versionshistorie. Neuer Offline-Test für das Self-Update und zusätzlicher ShellCheck-Workflow. Pi-hole-Standardpasswort bleibt unverändert.
 
 01.12.2026 – V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
 --------------------------------------------------------

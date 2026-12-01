@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V183 · Proxmox Master Installer · 01.12.2026**
+**Aktueller Stand: V184 · Proxmox Master Installer · 01.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -33,7 +33,7 @@ Direkte RAW-Quelle:
 https://raw.githubusercontent.com/Technox90/homeatic/refs/heads/main/proxmox/proxmox.sh
 ```
 
-Der Installer besitzt seit V147 ein Self-Update und prüft beim Start den aktuellen Stand aus GitHub `main`.
+Der Installer besitzt seit V147 ein Self-Update. Seit V184 prüft er beim Start das neueste geprüfte GitHub-Release und installiert nur neuere Versionen (kein Downgrade). Releases entstehen automatisch, sobald die CI auf `main` erfolgreich war.
 
 ## Wichtige Installer-Funktionen
 
@@ -129,13 +129,16 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 1. `README.md` und `proxmox/proxmox.sh`
 2. `proxmox/README.md`
 3. `proxmox/HISTORY.md`
-4. `proxmox/history.txt` als Text-Kompatibilitätsversion
-5. `proxmox/CHATGPT-HANDOFF.md`
-6. CI-Prüfungen unter `.github/workflows/`
+4. `proxmox/CHATGPT-HANDOFF.md`
+5. CI-Prüfungen unter `.github/workflows/`
 
 > Reset-/Neuaufbau-Funktionen können VMs/LXC oder Dashboard-Daten entfernen. Vor destruktiven Aktionen Backups prüfen.
 
 ## Versionsverlauf – letzte 5 Versionen
+
+### V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
+
+- Self-Update nur aus geprüften Releases ohne Downgrade, Fremdskripte erst nach Prüfung ausführen, Aufräumen.
 
 ### V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
 
@@ -152,9 +155,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V180 · Automatische SSD-Speichereinheiten
 
 - Unter 950 MB in MB, ab 950 MB in GB.
-
-### V179 · CPU/RAM-Icon und Update-Timer
-
-- Doppeltes CPU-Icon entfernt; Updateprüfung alle fünf Minuten.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
