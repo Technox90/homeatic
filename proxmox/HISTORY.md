@@ -1,12 +1,20 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V184 · 01.12.2026**  
+> **Aktueller Stand: V185 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
+--------------------------------------------------------
+- Installer und Dashboard-Modul werden aus kleinen Quellmodulen unter `proxmox/src/` erzeugt (`python3 proxmox/build.py`). Ausgeliefert wird weiterhin genau eine Datei; Self-Update, Schnellinstallation, Releases und gepinnte Module bleiben unverändert. Der Umbau-Commit ist byte-identisch zum vorherigen Stand.
+- 45 eingebettete Bash- und Python-Skripte (rund 30.000 Zeilen, u. a. OpenRGB-Manager, Dashboard-Patches, Pi-hole-Tools, PVE-UPS-Report) liegen als eigene Dateien unter `src/*/payloads/` und werden einzeln geprüft (bash -n, py_compile, ShellCheck, Pyflakes).
+- Versionsnummer nur noch in `proxmox/VERSION`; der Build setzt sie an allen Stellen ein. CI prüft, dass Quellen und erzeugte Dateien übereinstimmen.
+- Bugfix PVE-UPS: Abschließende Statusausgabe des Konfigurations-/Report-Skripts bekam wegen Pipe vor einem Python-Heredoc keine Daten und brach am Ende mit Fehler ab; Daten jetzt per Umgebungsvariable. Gleicher Fix für die USV-Leistungsausgabe im Dashboard-Modul (aktiv nach dem nächsten Dashboard-Pin-Update).
+- Neuer Lint-Workflow (ShellCheck auf Quellmodulen, Pyflakes, Hinweis auf veraltete Commit-Pins über `proxmox/check-pins.py`), nicht Teil des Release-Gates.
 
 01.12.2026 – V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
 --------------------------------------------------------

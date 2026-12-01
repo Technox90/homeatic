@@ -1,0 +1,89 @@
+#!/usr/bin/env python3
+"""Zeigt, welche festgepinnten Commit-Stände hinter dem aktuellen Stand liegen.
+
+Der Installer lädt Tools, Dashboard-Modul und Dashboard-Quellen über feste
+Commit-Hashes. Ändert man diese Dateien, kommen die Änderungen erst an, wenn
+der jeweilige Hash nachgezogen wird. Dieses Skript vergleicht den gepinnten
+Stand mit dem Arbeitsstand und listet Abweichungen auf.
+
+  python3 proxmox/check-pins.py            # Hinweis, Exit-Code immer 0
+  python3 proxmox/check-pins.py --strict   # Exit-Code 1 bei veralteten Pins
+
+Benötigt die gepinnten Commits lokal (in der CI: fetch-depth 0).
+"""
+import pathlib
+import re
+import subprocess
+import sys
+
+REPO = pathlib.Path(__file__).resolve().parent.parent
+SRC = REPO / "proxmox" / "src"
+
+# (Beschreibung, Datei mit dem Pin, Regex für den Hash, betroffene Dateien)
+PINS = [
+    ("Dashboard-Modul (PROXMOX_MODULE_REF)",
+     "installer/160-dashboard-module.sh",
+     r'PROXMOX_MODULE_REF="([0-9a-f]{40})"',
+     ["proxmox/modules/dashboard.sh"]),
+    ("Tools (TOOLS_REF)",
+     "installer/payloads/100-auto-updater-installer.sh",
+     r'TOOLS_REF="([0-9a-f]{40})"',
+     None),  # alle Dateien unter proxmox/tools/, die es am Pin gibt
+    ("Dashboard-Ansichten-Manager",
+     "installer/050-tui-menus.sh",
+     r"homeatic/([0-9a-f]{40})/proxmox/tools/proxmox-dashboard-views",
+     ["proxmox/tools/proxmox-dashboard-views"]),
+    ("Dashboard-Quellen (PROXMOX_DASHBOARD_ASSET_REF)",
+     "dashboard/030-install.sh",
+     r'PROXMOX_DASHBOARD_ASSET_REF="([0-9a-f]{40})"',
+     ["dashboard/collector.py", "dashboard/app.py", "dashboard/index.html"]),
+]
+
+
+def git(*args):
+    return subprocess.run(["git", "-C", str(REPO), *args], capture_output=True)
+
+
+def pinned_bytes(sha, path):
+    result = git("show", f"{sha}:{path}")
+    return result.stdout if result.returncode == 0 else None
+
+
+def main():
+    strict = "--strict" in sys.argv[1:]
+    stale = 0
+    for label, holder, pattern, files in PINS:
+        text = (SRC / holder).read_text(encoding="utf-8")
+        match = re.search(pattern, text)
+        if not match:
+            print(f"[FEHLER] {label}: Pin in {holder} nicht gefunden")
+            stale += 1
+            continue
+        sha = match.group(1)
+        if git("cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
+            print(f"[?]      {label}: Commit {sha[:12]} lokal nicht vorhanden")
+            continue
+        if files is None:
+            listing = git("ls-tree", "--name-only", sha, "proxmox/tools/").stdout.decode().split()
+            files = [f for f in listing if not f.endswith(".md")]
+        changed = []
+        for path in files:
+            current = REPO / path
+            old = pinned_bytes(sha, path)
+            if old is None or not current.exists() or current.read_bytes() != old:
+                changed.append(path)
+        if changed:
+            stale += 1
+            print(f"[VERALTET] {label} = {sha[:12]} ({holder})")
+            for path in changed:
+                print(f"           geändert seit Pin: {path}")
+        else:
+            print(f"[OK]     {label} = {sha[:12]}")
+    if stale:
+        print("\nHinweis: Änderungen an diesen Dateien erreichen Hosts erst, wenn der Pin"
+              " nach dem Merge auf einen main-Commit mit dem neuen Stand gesetzt wird.")
+    raise SystemExit(1 if strict and stale else 0)
+
+
+if __name__ == "__main__":
+    main()

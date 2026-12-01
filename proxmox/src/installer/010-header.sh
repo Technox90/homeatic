@@ -2,8 +2,10 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V184
+# PROXMOX MODULARER KOMPLETT-INSTALLER @INSTALLER_VERSION@
 # =============================================================================
+# HINWEIS: Diese Datei wird erzeugt. Quellen: proxmox/src/installer/
+#          Änderungen dort vornehmen, dann: python3 proxmox/build.py
 # Kompaktes Hauptmenü (V107):
 #   O = Optimale Installation
 #   1 = Basis-Systeme

@@ -18,6 +18,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Quellmodule und erzeugte Dateien
+        run: |
+          python3 proxmox/build.py --check
+          for f in proxmox/src/*/[0-9][0-9][0-9]-*.sh proxmox/src/*/payloads/*.sh; do
+            out=$(bash -n "$f" 2>&1) || { echo "$f: $out"; exit 1; }
+            [[ -z "$out" ]] || { echo "$f: $out"; exit 1; }
+          done
+          python3 -m py_compile proxmox/src/*/payloads/*.py proxmox/build.py proxmox/check-pins.py
+          if grep -rn '^#@embed ' proxmox/proxmox.sh proxmox/modules/dashboard.sh; then
+            echo "Unaufgelöste #@embed-Zeile in erzeugter Datei"; exit 1
+          fi
+
       - name: Master installer Bash syntax
         run: bash -n proxmox/proxmox.sh
 

@@ -70,7 +70,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V184 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER @INSTALLER_VERSION@ · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"

@@ -3,8 +3,8 @@
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V184"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V184"
+TUI_TITLE="PROXMOX INSTALLER @INSTALLER_VERSION@"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer @INSTALLER_VERSION@"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then

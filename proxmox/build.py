@@ -11,6 +11,9 @@ Quellmodule; diese Dateien hier werden daraus erzeugt.
 Regeln:
   * Module werden in Dateinamen-Reihenfolge aneinandergehängt
     (010-…, 020-…). Neue Module mit freier Nummer dazwischen einsortieren.
+  * @INSTALLER_VERSION@ wird im Installer durch den Inhalt von
+    proxmox/VERSION ersetzt (z. B. V185). Die Versionsnummer wird nur dort
+    gepflegt.
   * Eine Zeile, die exakt "#@embed <pfad>" lautet, wird durch den Inhalt
     der Datei ersetzt (Pfad relativ zu proxmox/src/). So liegt eingebettetes
     Python als echte .py-Datei im Repository und bleibt prüfbar.
@@ -26,6 +29,15 @@ TARGETS = {
     "dashboard": ROOT / "modules" / "dashboard.sh",
 }
 EMBED = re.compile(r"^#@embed (\S+)\n?$")
+VERSION_FILE = ROOT / "VERSION"
+PLACEHOLDER = "@INSTALLER_VERSION@"
+
+
+def installer_version():
+    version = VERSION_FILE.read_text(encoding="utf-8").strip()
+    if not re.fullmatch(r"V[0-9]+", version):
+        raise SystemExit(f"{VERSION_FILE}: ungültige Version {version!r} (erwartet z. B. V185)")
+    return version
 
 
 def render(module_dir):
@@ -46,7 +58,14 @@ def render(module_dir):
             if not text.endswith("\n"):
                 raise SystemExit(f"{embedded}: muss mit Zeilenumbruch enden")
             out.append(text)
-    return "".join(out)
+    text = "".join(out)
+    if module_dir.name == "installer":
+        if PLACEHOLDER not in text:
+            raise SystemExit(f"{module_dir}: {PLACEHOLDER} fehlt")
+        text = text.replace(PLACEHOLDER, installer_version())
+    elif PLACEHOLDER in text:
+        raise SystemExit(f"{module_dir}: {PLACEHOLDER} nur im Installer erlaubt")
+    return text
 
 
 def main():

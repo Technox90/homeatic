@@ -153,7 +153,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V184",
+    "installer_version": "@INSTALLER_VERSION@",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),

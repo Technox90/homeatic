@@ -8,13 +8,17 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 
 - Repository: `Technox90/homeatic`
 - Branch: `main`
-- Master-Installer: `proxmox/proxmox.sh`
-- Aktueller Installationskandidat: V184
+- Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
+- Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
+- Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
+- Aktueller Installationskandidat: V185
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
-- Dashboard-Modul: `proxmox/modules/dashboard.sh`
+- Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V185: Quellen modular unter `proxmox/src/`, 45 eingebettete Skripte als eigene Dateien, zentrale `proxmox/VERSION`, Build-Check in der CI, Lint-Workflow mit ShellCheck/Pyflakes/Pin-Hinweis. Bugfix PVE-UPS-Statusausgabe (Pipe vor Python-Heredoc). Dashboard-Modul-Fix wird erst mit neuem `PROXMOX_MODULE_REF` aktiv.
 
 V184: Self-Update und Update-Monitor nur aus dem neuesten GitHub-Release (nicht main), Versionskopf muss zum Tag passen, kein Downgrade. Fremdskripte über `run_remote_script_v184` erst nach Download-/Syntaxprüfung. `history.txt` entfernt, `HISTORY.md` ist die einzige Historie. Pi-hole-Standardpasswort bewusst unverändert. Pulse-Setup-Antwort wird per Umgebungsvariable geprüft (vorher stdin-Konflikt).
 

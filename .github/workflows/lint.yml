@@ -82,3 +82,13 @@ jobs:
           if grep -E "undefined name|referenced before assignment|syntax error|invalid syntax" "$RUNNER_TEMP/pyflakes.txt"; then
             exit 1
           fi
+
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gepinnte Commit-Stände (nur Hinweis)
+        run: python3 proxmox/check-pins.py

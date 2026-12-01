@@ -4,7 +4,17 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V184 · 01.12.2026**
+**Installationskandidat: V185 · 01.12.2026**
+
+## V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
+
+- Installer und Dashboard-Modul werden aus kleinen Quellmodulen unter `proxmox/src/` erzeugt (`python3 proxmox/build.py`). Ausgeliefert wird weiterhin genau eine Datei; Self-Update, Schnellinstallation, Releases und gepinnte Module bleiben unverändert. Der Umbau-Commit ist byte-identisch zum vorherigen Stand.
+- 45 eingebettete Bash- und Python-Skripte (rund 30.000 Zeilen, u. a. OpenRGB-Manager, Dashboard-Patches, Pi-hole-Tools, PVE-UPS-Report) liegen als eigene Dateien unter `src/*/payloads/` und werden einzeln geprüft (bash -n, py_compile, ShellCheck, Pyflakes).
+- Versionsnummer nur noch in `proxmox/VERSION`; der Build setzt sie an allen Stellen ein. CI prüft, dass Quellen und erzeugte Dateien übereinstimmen.
+- Bugfix PVE-UPS: Abschließende Statusausgabe des Konfigurations-/Report-Skripts bekam wegen Pipe vor einem Python-Heredoc keine Daten und brach am Ende mit Fehler ab; Daten jetzt per Umgebungsvariable. Gleicher Fix für die USV-Leistungsausgabe im Dashboard-Modul (aktiv nach dem nächsten Dashboard-Pin-Update).
+- Neuer Lint-Workflow (ShellCheck auf Quellmodulen, Pyflakes, Hinweis auf veraltete Commit-Pins über `proxmox/check-pins.py`), nicht Teil des Release-Gates.
+
+**Für Änderungen gilt ab jetzt:** nur Dateien unter `proxmox/src/` bearbeiten, dann `python3 proxmox/build.py` und beides committen. Details: [src/README.md](src/README.md).
 
 ## V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
 
@@ -386,7 +396,7 @@ Die belastbare GitHub-Historie reicht aktuell bis V113 zurück. Für frühere Ve
 
 Bei jeder neuen Installer-Version müssen gemeinsam aktualisiert werden:
 
-1. `README.md` und `proxmox/proxmox.sh`
+1. `README.md`, `proxmox/VERSION` und die Quellen unter `proxmox/src/` (danach `python3 proxmox/build.py`)
 2. `proxmox/README.md`
 3. `proxmox/HISTORY.md`
 4. `proxmox/CHATGPT-HANDOFF.md`
@@ -397,6 +407,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 > **Achtung:** Optimal-, Reset- und Neuaufbau-Funktionen können bestehende VMs/LXC oder Dashboard-Daten löschen. Vor destruktiven Aktionen Backups prüfen.
 
 ## Versionsverlauf – letzte 5 Versionen
+
+### V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
+
+- Quellen in Module aufgeteilt, eingebettete Skripte als eigene Dateien, zentrale VERSION, PVE-UPS-Statusfix.
 
 ### V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
 
@@ -413,9 +427,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V181 · KitchenOwl Einkaufslisten
 
 - Docker-LXC mit 4 CPU, 4 GB RAM, 16 GB Disk; lokale TLS-, Dashboard-, Update- und externe URL-Integration.
-
-### V180 · Automatische SSD-Speichereinheiten
-
-- Unter 950 MB in MB, ab 950 MB in GB.
 
 **[Vollständige Versionshistorie](HISTORY.md)**
