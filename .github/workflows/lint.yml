@@ -1,4 +1,4 @@
-name: ShellCheck
+name: Lint
 
 # Eigenständiger Workflow: bewusst NICHT Teil des Release-Gates
 # (proxmox-release.yml wartet nur auf die beiden Validierungs-Workflows).
@@ -15,7 +15,8 @@ on:
   push:
     paths:
       - "proxmox/**"
-      - ".github/workflows/shellcheck.yml"
+      - "dashboard/**"
+      - ".github/workflows/lint.yml"
 
 jobs:
   shellcheck:
@@ -31,6 +32,8 @@ jobs:
             echo proxmox/tools/proxmox-auto-updater-config
             echo proxmox/tools/proxmox-pushover-config
             echo proxmox/tools/proxmox-dashboard-views
+            echo proxmox/tools/vaultwarden-backup-setup
+            echo proxmox/tools/vaultwarden-offsite-backup
             ls proxmox/tests/*.sh
           } > "$RUNNER_TEMP/files.txt"
           wc -l < "$RUNNER_TEMP/files.txt"
@@ -57,3 +60,25 @@ jobs:
           for c in items:
               print(f'{c["file"]}:{c["line"]}:{c["column"]}: SC{c["code"]}: {c["message"]}')
           PY
+
+  pyflakes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pyflakes (Fehler wie undefinierte Namen)
+        run: |
+          python3 -m pip install --quiet pyflakes
+          files=(
+            proxmox/src/*/payloads/*.py
+            dashboard/*.py
+            proxmox/tools/proxmox-dashboard-ping
+            proxmox/tools/proxmox-external-urls
+            proxmox/tools/proxmox-managed-updates
+            proxmox/tools/proxmox-migrate-layout
+          )
+          python3 -m pyflakes "${files[@]}" | tee "$RUNNER_TEMP/pyflakes.txt" || true
+          # Nur echte Laufzeitfehler brechen ab; unbenutzte Importe o. Ä. sind Hinweise.
+          if grep -E "undefined name|referenced before assignment|syntax error|invalid syntax" "$RUNNER_TEMP/pyflakes.txt"; then
+            exit 1
+          fi

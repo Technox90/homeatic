@@ -19657,16 +19657,21 @@ fi
 echo
 echo "===== AKTUELLER PVE-UPS STATUS ====="
 
-pct exec "$CTID" -- \
-    curl -fsS \
-    --connect-timeout 3 \
-    --max-time 8 \
-    http://127.0.0.1:8080/api/status |
-python3 - <<'PY'
+# V185: Status erst lesen, dann per Umgebungsvariable übergeben. Vorher wurde
+# die Pipe vom Heredoc überschrieben und json.load() bekam keine Daten
+# (ShellCheck SC2259).
+PVE_UPS_STATUS="$(
+    pct exec "$CTID" -- \
+        curl -fsS \
+        --connect-timeout 3 \
+        --max-time 8 \
+        http://127.0.0.1:8080/api/status
+)"
+PVE_UPS_STATUS="$PVE_UPS_STATUS" python3 - <<'PY'
 import json
-import sys
+import os
 
-data = json.load(sys.stdin)
+data = json.loads(os.environ["PVE_UPS_STATUS"])
 
 appliance = data.get("appliance") or {}
 ups = (data.get("ups") or [{}])[0]
