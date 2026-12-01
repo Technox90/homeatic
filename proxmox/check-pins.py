@@ -6,10 +6,14 @@ Commit-Hashes. Ändert man diese Dateien, kommen die Änderungen erst an, wenn
 der jeweilige Hash nachgezogen wird. Dieses Skript vergleicht den gepinnten
 Stand mit dem Arbeitsstand und listet Abweichungen auf.
 
-  python3 proxmox/check-pins.py            # Hinweis, Exit-Code immer 0
+  python3 proxmox/check-pins.py            # Hinweis; Exit-Code 1 nur bei unsicheren Pins
   python3 proxmox/check-pins.py --strict   # Exit-Code 1 bei veralteten Pins
 
-Benötigt die gepinnten Commits lokal (in der CI: fetch-depth 0).
+Zusätzlich wird geprüft, dass jeder Pin auf einen Commit von main zeigt.
+Ein Pin auf einen Neben-Branch oder einen losen Commit funktioniert nur, bis
+der Branch gelöscht oder der Commit von GitHub aufgeräumt wird.
+
+Benötigt die vollständige Historie (in der CI: fetch-depth 0).
 """
 import pathlib
 import re
@@ -52,6 +56,9 @@ def pinned_bytes(sha, path):
 def main():
     strict = "--strict" in sys.argv[1:]
     stale = 0
+    unsafe = 0
+    main_ref = next((ref for ref in ("origin/main", "main")
+                     if git("rev-parse", "--verify", "--quiet", ref).returncode == 0), None)
     for label, holder, pattern, files in PINS:
         text = (SRC / holder).read_text(encoding="utf-8")
         match = re.search(pattern, text)
@@ -61,8 +68,16 @@ def main():
             continue
         sha = match.group(1)
         if git("cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
-            print(f"[?]      {label}: Commit {sha[:12]} lokal nicht vorhanden")
+            # Mit vollständiger Historie (fetch-depth 0) heißt das: der Commit
+            # hängt an keinem Branch/Tag mehr und kann von GitHub jederzeit
+            # aufgeräumt werden. Dann schlagen Downloads von Hosts fehl.
+            print(f"[GEFAHR] {label}: Commit {sha[:12]} ist in keinem Branch/Tag enthalten")
+            unsafe += 1
             continue
+        if main_ref and git("merge-base", "--is-ancestor", sha, main_ref).returncode != 0:
+            print(f"[GEFAHR] {label}: Commit {sha[:12]} liegt nicht auf main "
+                  "(hängt nur an einem Neben-Branch; Löschen des Branches bricht Downloads)")
+            unsafe += 1
         if files is None:
             listing = git("ls-tree", "--name-only", sha, "proxmox/tools/").stdout.decode().split()
             files = [f for f in listing if not f.endswith(".md")]
@@ -82,6 +97,10 @@ def main():
     if stale:
         print("\nHinweis: Änderungen an diesen Dateien erreichen Hosts erst, wenn der Pin"
               " nach dem Merge auf einen main-Commit mit dem neuen Stand gesetzt wird.")
+    if unsafe:
+        print("\nFEHLER: Pins müssen auf Commits von main zeigen (z. B. den Release-Commit),"
+              " sonst können Neuinstallationen später fehlschlagen.")
+        raise SystemExit(1)
     raise SystemExit(1 if strict and stale else 0)
 
 

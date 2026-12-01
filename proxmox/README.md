@@ -12,6 +12,7 @@ Modularer Komplett-Installer für Proxmox VE.
 - 45 eingebettete Bash- und Python-Skripte (rund 30.000 Zeilen, u. a. OpenRGB-Manager, Dashboard-Patches, Pi-hole-Tools, PVE-UPS-Report) liegen als eigene Dateien unter `src/*/payloads/` und werden einzeln geprüft (bash -n, py_compile, ShellCheck, Pyflakes).
 - Versionsnummer nur noch in `proxmox/VERSION`; der Build setzt sie an allen Stellen ein. CI prüft, dass Quellen und erzeugte Dateien übereinstimmen.
 - Bugfix PVE-UPS: Abschließende Statusausgabe des Konfigurations-/Report-Skripts bekam wegen Pipe vor einem Python-Heredoc keine Daten und brach am Ende mit Fehler ab; Daten jetzt per Umgebungsvariable. Gleicher Fix für die USV-Leistungsausgabe im Dashboard-Modul (aktiv nach dem nächsten Dashboard-Pin-Update).
+- Ausfallrisiko behoben: Der Pin des Dashboard-Moduls zeigte auf einen Commit, der in keinem Branch mehr enthalten war (GitHub kann solche Commits jederzeit löschen; Neuinstallationen wären dann abgebrochen), der Tools-Pin nur auf einen Neben-Branch. Beide zeigen jetzt auf den inhaltsgleichen V183-Release-Commit auf main. `check-pins.py` meldet solche Pins künftig als Fehler.
 - Neuer Lint-Workflow (ShellCheck auf Quellmodulen, Pyflakes, Hinweis auf veraltete Commit-Pins über `proxmox/check-pins.py`), nicht Teil des Release-Gates.
 
 **Für Änderungen gilt ab jetzt:** nur Dateien unter `proxmox/src/` bearbeiten, dann `python3 proxmox/build.py` und beides committen. Details: [src/README.md](src/README.md).
