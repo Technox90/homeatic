@@ -195,6 +195,9 @@ disable_unused_ceph_repositories_v97
 # V186: Speicherplatz der Root-Disk anzeigen bzw. rechtzeitig warnen.
 root_disk_health_v186
 
+# V187: alte Diagnose-Dateien je Typ auf die 10 neuesten begrenzen.
+prune_diagnose_groups_v187 "$DIAGNOSE_ROOT" 10
+
 # Subscription-Popup/Nag-Removal ebenfalls sofort beim Scriptstart aktivieren
 # und updatefest über den vorhandenen DPkg-Hook halten.
 ensure_no_subscription_after_zero_v72
@@ -343,6 +346,15 @@ while true; do
 
     if [[ "${INSTALL_SELECTION^^}" == "I" ]]; then
         show_installer_info
+        # V187: Statusbericht direkt aus Info/Diagnose anbieten.
+        if [[ -x /usr/local/sbin/proxmox-status-report ]] &&
+           tui_yesno "STATUSBERICHT" "Jetzt einen Statusbericht des Servers erstellen?\n\nNur lesend; ohne Passwörter oder Tokens.\nGespeichert unter /home/diagnose/proxmox-status-*.txt" "Erstellen" "Zurück"
+        then
+            clear 2>/dev/null || true
+            /usr/local/sbin/proxmox-status-report || true
+            echo
+            read -rp "Weiter mit Enter ..." _ || true
+        fi
         continue
     fi
 
