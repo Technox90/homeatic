@@ -4,7 +4,13 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V187 · 01.12.2026**
+**Installationskandidat: V188 · 01.12.2026**
+
+## V188 · Automatische Skalierung der Temperaturdiagramme
+
+- Dashboard-Diagramme „CPU / GPU Temperatur“ und „Temperaturen“ skalieren automatisch: niedrigster sichtbarer Wert − 5 °C bis höchster Wert + 5 °C (z. B. 25–50 °C → Achse 20–55 °C) statt fest 0–110 °C.
+- Sensoren, die im angezeigten Zeitraum nie mindestens 10 °C melden (z. B. nicht vorhandene GPU mit 0 °C), werden weder gezeichnet noch in der Legende gelistet. Einzelne Aussetzer unter 10 °C werden übersprungen. Farben der übrigen Sensoren bleiben gleich.
+- Auslieferung über `dashboard/branding-v154.js` und das verwaltete Dashboard-Update (`proxmox-managed-updates`, Option „Dashboard · verwaltete Oberfläche“). Test: `dashboard/tests/temp-scale.test.js`. `check-pins.py` überwacht zusätzlich den Branding-Pin für Neuinstallationen.
 
 ## V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
 
@@ -426,6 +432,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V188 · Automatische Skalierung der Temperaturdiagramme
+
+- Temperaturdiagramme: Achse automatisch Min − 5 °C bis Max + 5 °C, Sensoren unter 10 °C ausgeblendet.
+
 ### V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
 
 - `proxmox-status-report` mit Bewertung und `--check`, Diagnose-Logs je Typ auf 10 begrenzt.
@@ -441,9 +451,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
 
 - Self-Update nur aus geprüften Releases ohne Downgrade, Fremdskripte erst nach Prüfung ausführen, Aufräumen.
-
-### V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
-
-- Lokales IPv6 im Installer, HAOS-Startprofil, sichere Einzelbefehle und Timeout-Behandlung.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

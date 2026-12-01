@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V187
+# PROXMOX MODULARER KOMPLETT-INSTALLER V188
 # =============================================================================
 # HINWEIS: Diese Datei wird erzeugt. Quellen: proxmox/src/installer/
 #          Änderungen dort vornehmen, dann: python3 proxmox/build.py
@@ -1140,8 +1140,8 @@ run_install_step() {
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V187"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V187"
+TUI_TITLE="PROXMOX INSTALLER V188"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V188"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then
@@ -2055,7 +2055,7 @@ tui_main_menu() {
             result="$(
                 whiptail \
                     --backtitle "$TUI_BACKTITLE" \
-                    --title "HAUPTMENÜ · V187" \
+                    --title "HAUPTMENÜ · V188" \
                     --ok-button "Öffnen" \
                     --cancel-button "Beenden" \
                     --menu "${status}\n\nBereich auswählen" \
@@ -8737,7 +8737,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V187",
+    "installer_version": "V188",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),
@@ -9214,7 +9214,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V187 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER V188 · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"

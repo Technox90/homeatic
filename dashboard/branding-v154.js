@@ -47,6 +47,42 @@ function decimalTransferRate(v){
      return originalDraw.call(this,id,series,opt);
    };
  }
+ // V188: Temperaturdiagramme passen ihren Bereich automatisch an:
+ // niedrigster sichtbarer Wert − 5 °C bis höchster Wert + 5 °C.
+ // Sensoren, die im Zeitraum nie mindestens 10 °C melden (z. B. fehlende GPU = 0),
+ // werden nicht gezeichnet und nicht in der Legende gelistet; einzelne
+ // Aussetzer unter 10 °C werden übersprungen statt als Absturz gezeichnet.
+ if(typeof draw==='function'){
+   const TEMP_CHARTS={cCpuGpu:true,cTemp:true};
+   const TEMP_MIN_VALID=10, TEMP_PAD=5;
+   const drawBeforeTempScale=draw;
+   draw=function(id,series,opt={}){
+     const rows=(typeof hist!=='undefined'&&Array.isArray(hist))?hist:[];
+     if(!TEMP_CHARTS[id]||!rows.length)return drawBeforeTempScale.call(this,id,series,opt);
+     const palette=(typeof colors!=='undefined'&&Array.isArray(colors))?colors:[];
+     const kept=[];
+     let lo=Infinity, hi=-Infinity;
+     series.forEach((s,si)=>{
+       const key='__v188_'+s.key;
+       let found=false;
+       rows.forEach(row=>{
+         const v=Number(row[s.key]);
+         if(Number.isFinite(v)&&v>=TEMP_MIN_VALID){
+           row[key]=v; found=true;
+           if(v<lo)lo=v;
+           if(v>hi)hi=v;
+         }else{
+           delete row[key];
+         }
+       });
+       // Farbe des Originalindex behalten, damit CPU/SSD ihre Farbe nicht wechseln.
+       if(found)kept.push({...s,key,color:s.color||palette[si%(palette.length||1)]});
+     });
+     if(!kept.length)return drawBeforeTempScale.call(this,id,kept,opt);
+     const min=Math.floor(lo-TEMP_PAD), max=Math.ceil(hi+TEMP_PAD);
+     return drawBeforeTempScale.call(this,id,kept,{...opt,min,max:max>min?max:min+1});
+   };
+ }
 function localHostPower(d){
   const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
   if(valid(d.system_power_w))return {value:d.system_power_w,total:true,label:'Gesamtserver via IPMI/DCMI'};
