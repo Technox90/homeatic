@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V183 · Proxmox Master Installer · 01.12.2026**
+**Aktueller Stand: V185 · Proxmox Master Installer · 01.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -16,6 +16,7 @@ Bestehende Installationen: [einmalige Layout-Migration V164](proxmox/README.md#v
 | Pfad | Inhalt |
 |---|---|
 | `proxmox/` | Master-Installer, Module, Tools, Dokumentation und History |
+| `proxmox/src/` | **Quellen** des Installers und des Dashboard-Moduls ([Aufbau](proxmox/src/README.md)); `proxmox.sh` und `modules/dashboard.sh` werden daraus erzeugt |
 | `dashboard/` | Dashboard-Basisquellen, Styles, JavaScript und neutrale Branding-Platzhalter |
 | `pihole/` | DNS-Einträge, Allow-/Blocklisten und Pi-hole-Daten |
 
@@ -33,7 +34,7 @@ Direkte RAW-Quelle:
 https://raw.githubusercontent.com/Technox90/homeatic/refs/heads/main/proxmox/proxmox.sh
 ```
 
-Der Installer besitzt seit V147 ein Self-Update und prüft beim Start den aktuellen Stand aus GitHub `main`.
+Der Installer besitzt seit V147 ein Self-Update. Seit V184 prüft er beim Start das neueste geprüfte GitHub-Release und installiert nur neuere Versionen (kein Downgrade). Releases entstehen automatisch, sobald die CI auf `main` erfolgreich war.
 
 ## Wichtige Installer-Funktionen
 
@@ -126,16 +127,23 @@ Lokale DNS-/CNAME-Dateien liegen unter `pihole/`.
 
 Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
-1. `README.md` und `proxmox/proxmox.sh`
+1. `README.md`, `proxmox/VERSION` und die Quellen unter `proxmox/src/` (danach `python3 proxmox/build.py`)
 2. `proxmox/README.md`
 3. `proxmox/HISTORY.md`
-4. `proxmox/history.txt` als Text-Kompatibilitätsversion
-5. `proxmox/CHATGPT-HANDOFF.md`
-6. CI-Prüfungen unter `.github/workflows/`
+4. `proxmox/CHATGPT-HANDOFF.md`
+5. CI-Prüfungen unter `.github/workflows/`
 
 > Reset-/Neuaufbau-Funktionen können VMs/LXC oder Dashboard-Daten entfernen. Vor destruktiven Aktionen Backups prüfen.
 
 ## Versionsverlauf – letzte 5 Versionen
+
+### V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
+
+- Quellen in Module aufgeteilt, eingebettete Skripte als eigene Dateien, zentrale VERSION, PVE-UPS-Statusfix.
+
+### V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
+
+- Self-Update nur aus geprüften Releases ohne Downgrade, Fremdskripte erst nach Prüfung ausführen, Aufräumen.
 
 ### V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
 
@@ -148,13 +156,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V181 · KitchenOwl Einkaufslisten
 
 - Docker-LXC mit 4 CPU, 4 GB RAM, 16 GB Disk; lokale TLS-, Dashboard-, Update- und externe URL-Integration.
-
-### V180 · Automatische SSD-Speichereinheiten
-
-- Unter 950 MB in MB, ab 950 MB in GB.
-
-### V179 · CPU/RAM-Icon und Update-Timer
-
-- Doppeltes CPU-Icon entfernt; Updateprüfung alle fünf Minuten.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**

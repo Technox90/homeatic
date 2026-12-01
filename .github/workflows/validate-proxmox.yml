@@ -6,7 +6,6 @@ on:
   push:
     branches:
       - main
-      - fix/paperless-domain-persistence
     paths:
       - "proxmox/**"
       - "dashboard/**"
@@ -18,6 +17,21 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Quellmodule und erzeugte Dateien
+        run: |
+          python3 proxmox/build.py --check
+          for f in proxmox/src/*/[0-9][0-9][0-9]-*.sh proxmox/src/*/payloads/*.sh; do
+            out=$(bash -n "$f" 2>&1) || { echo "$f: $out"; exit 1; }
+            [[ -z "$out" ]] || { echo "$f: $out"; exit 1; }
+          done
+          python3 -m py_compile proxmox/src/*/payloads/*.py proxmox/build.py proxmox/check-pins.py
+          if grep -nE 'Version [0-9]{3}\b' proxmox/proxmox.sh; then
+            echo "Fest eingetragene Versionsnummer gefunden; @INSTALLER_VERSION@ verwenden"; exit 1
+          fi
+          if grep -rn '^#@embed ' proxmox/proxmox.sh proxmox/modules/dashboard.sh; then
+            echo "Unaufgelöste #@embed-Zeile in erzeugter Datei"; exit 1
+          fi
 
       - name: Master installer Bash syntax
         run: bash -n proxmox/proxmox.sh
@@ -35,6 +49,7 @@ jobs:
           bash -n proxmox/tools/proxmox-pushover-config
           python3 -m py_compile proxmox/tools/proxmox-external-urls
           bash -n proxmox/tests/test-auto-updater.sh
+          bash -n proxmox/tests/test-self-update.sh
 
       - name: Updater isolated regression tests
         run: bash proxmox/tests/test-auto-updater.sh
@@ -335,7 +350,6 @@ jobs:
           root=Path("README.md").read_text(encoding="utf-8")
           readme=Path("proxmox/README.md").read_text(encoding="utf-8")
           history=Path("proxmox/HISTORY.md").read_text(encoding="utf-8")
-          history_txt=Path("proxmox/history.txt").read_text(encoding="utf-8")
           handoff=Path("proxmox/CHATGPT-HANDOFF.md").read_text(encoding="utf-8")
 
           match=re.search(r"PROXMOX MODULARER KOMPLETT-INSTALLER V(\d+)",master)
@@ -346,15 +360,13 @@ jobs:
           assert f"Installationskandidat: {version}" in readme
           assert f"Aktueller Stand: {version}" in history
           assert f"Aktueller Installationskandidat: {version}" in handoff
-          assert version in history_txt.splitlines()[3], "Newest history entry must be first"
 
           assert "proxmox/HISTORY.md" in root
           assert "HISTORY.md" in readme
 
-          headings=re.findall(r"^\d{2}\.\d{2}\.\d{4} .*?V\d+.*$",history_txt,re.M)
+          headings=re.findall(r"^\d{2}\.\d{2}\.\d{4} .*?V\d+.*$",history,re.M)
           assert headings, "No version history headings found"
-          for heading in headings:
-              assert heading in history, f"Missing HISTORY.md entry: {heading}"
+          assert not Path("proxmox/history.txt").exists(), "history.txt wurde in V184 entfernt; nur HISTORY.md pflegen"
 
           expected=[re.search(r"\bV\d+\b", heading).group() for heading in headings[:5]]
           for name,doc in (("README.md",root),("proxmox/README.md",readme)):
@@ -390,7 +402,17 @@ jobs:
         run: |
           grep -Eq '^# PROXMOX MODULARER KOMPLETT-INSTALLER V[0-9]+$' proxmox/proxmox.sh
           grep -q '^proxmox_self_update_v147() {' proxmox/proxmox.sh
-          grep -q 'raw.githubusercontent.com/Technox90/homeatic/refs/heads/main/proxmox/proxmox.sh' proxmox/proxmox.sh
+          grep -q 'releases/latest' proxmox/proxmox.sh
+          grep -q 'Kein Update, kein Downgrade.' proxmox/proxmox.sh
+          if grep -q 'raw.githubusercontent.com/Technox90/homeatic/refs/heads/main/proxmox/proxmox.sh' proxmox/proxmox.sh; then
+            echo "Installer lädt sich noch aus main statt aus Releases"
+            exit 1
+          fi
+          if grep -nE 'bash -c "\$\(curl' proxmox/proxmox.sh; then
+            echo "Fremdskripte nur über run_remote_script_v184 ausführen"
+            exit 1
+          fi
+          bash proxmox/tests/test-self-update.sh
           grep -q 'bash -n "$tmp"' proxmox/proxmox.sh
           grep -q 'cmp -s -- "$self" "$tmp"' proxmox/proxmox.sh
           grep -q '/home/backups/proxmox-installer-self-update' proxmox/proxmox.sh

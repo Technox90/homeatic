@@ -8,13 +8,19 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 
 - Repository: `Technox90/homeatic`
 - Branch: `main`
-- Master-Installer: `proxmox/proxmox.sh`
-- Aktueller Installationskandidat: V183
+- Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
+- Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
+- Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
+- Aktueller Installationskandidat: V185
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
-- Dashboard-Modul: `proxmox/modules/dashboard.sh`
+- Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V185: Quellen modular unter `proxmox/src/`, 45 eingebettete Skripte als eigene Dateien, zentrale `proxmox/VERSION`, Build-Check in der CI, Lint-Workflow mit ShellCheck/Pyflakes/Pin-Hinweis. Bugfix PVE-UPS-Statusausgabe (Pipe vor Python-Heredoc). Dashboard-Modul-Fix wird erst mit neuem `PROXMOX_MODULE_REF` aktiv. `PROXMOX_MODULE_REF` und `TOOLS_REF` zeigen auf den V183-Release-Commit auf main (vorher loser Commit bzw. Neben-Branch). Pins immer nur auf main-Commits setzen; `python3 proxmox/check-pins.py` prüft das.
+
+V184: Self-Update und Update-Monitor nur aus dem neuesten GitHub-Release (nicht main), Versionskopf muss zum Tag passen, kein Downgrade. Fremdskripte über `run_remote_script_v184` erst nach Download-/Syntaxprüfung. `history.txt` entfernt, `HISTORY.md` ist die einzige Historie. Pi-hole-Standardpasswort bewusst unverändert. Pulse-Setup-Antwort wird per Umgebungsvariable geprüft (vorher stdin-Konflikt).
 
 V183: Einzeln geprüfte QGA/NetworkManager-Befehle, keine Gast-Shell für VM-IPv6, idempotente Adressvergabe und Abbruch der VM-Konfiguration bei Timeout. IPv6-Opt-in in der normalen Installationskonfiguration, ULA für HAOS vor Erststart, LXC-Synchronisierung am Ende der Installation. Pausierte Konfigurationen bleiben pausiert.
 
@@ -321,8 +327,8 @@ V151 ersetzt das persönliche V150-Branding durch eine vollständig generische L
 ### Repository
 
 ```text
-dashboard/branding-v151.css
-dashboard/branding-v151.js
+dashboard/branding-v154.css
+dashboard/branding-v154.js
 dashboard/assets/logo.png
 dashboard/assets/favicon.png
 ```
@@ -405,7 +411,6 @@ Vollständige nachvollziehbare History:
 
 ```text
 proxmox/HISTORY.md
-proxmox/history.txt
 ```
 
 Neue Versionen müssen immer oben dokumentiert werden.
@@ -428,7 +433,7 @@ Kopiere ab hier in einen neuen Chat:
 ```text
 Wir arbeiten am Proxmox-Projekt im GitHub-Repository Technox90/homeatic auf Branch main.
 
-Bitte lies zuerst pro­xmox/CHATGPT-HANDOFF.md und verwende diese Datei als aktuellen technischen Stand. Prüfe danach den aktuellen Stand von pro­xmox/proxmox.sh, pro­xmox/history.txt, pro­xmox/README.md und bei Bedarf pro­xmox/tools/proxmox-external-urls.
+Bitte lies zuerst pro­xmox/CHATGPT-HANDOFF.md und verwende diese Datei als aktuellen technischen Stand. Prüfe danach den aktuellen Stand von pro­xmox/proxmox.sh, pro­xmox/HISTORY.md, pro­xmox/README.md und bei Bedarf pro­xmox/tools/proxmox-external-urls.
 
 Wichtig:
 - Produktive Namen und Pfade nicht eigenmächtig ändern.

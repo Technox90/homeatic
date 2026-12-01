@@ -2,6 +2,8 @@
 # =============================================================================
 # PROXMOX DASHBOARD-MODUL · eingeführt V140 · aktueller Stand V164
 # =============================================================================
+# HINWEIS: Diese Datei wird erzeugt. Quellen: proxmox/src/dashboard/
+#          Änderungen dort vornehmen, dann: python3 proxmox/build.py
 # Dieses Modul wird von proxmox/proxmox.sh versionsgebunden aus GitHub geladen.
 # Es enthält die vollständige Dashboard-Installations-, Patch-, Settings-,
 # Kategorie-, USV-, Pi-hole- und Layout-Logik, die bis V139 direkt im
@@ -18699,13 +18701,14 @@ UPS="$(
 echo "[OK] /api/current"
 echo "[OK] /api/ups"
 
-printf '%s' "$UPS" |
-python3 - <<'PY'
+# V185: Daten per Umgebungsvariable; eine Pipe vor "python3 - <<'PY'" kommt
+# nie im Skript an, weil der Heredoc stdin ersetzt (ShellCheck SC2259).
+PVE_UPS_JSON="$UPS" python3 - <<'PY'
 import json
-import sys
+import os
 
 try:
-    data = json.load(sys.stdin)
+    data = json.loads(os.environ["PVE_UPS_JSON"])
 except Exception:
     raise SystemExit
 

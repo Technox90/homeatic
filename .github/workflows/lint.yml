@@ -1,0 +1,94 @@
+name: Lint
+
+# Eigenständiger Workflow: bewusst NICHT Teil des Release-Gates
+# (proxmox-release.yml wartet nur auf die beiden Validierungs-Workflows).
+# Geprüft werden die Quellmodule und ausgelagerten Skripte unter proxmox/src/,
+# damit Meldungen direkt auf die gepflegte Datei und Zeile zeigen.
+#   * Schweregrad "error" lässt den Lauf rot werden.
+#   * Warnungen erscheinen als Hinweis mit Zusammenfassung nach Regel.
+# SC2034/SC2154 (Variable woanders gesetzt/genutzt) sind bei aufgeteilten
+# Modulen zwangsläufig und deshalb ausgeblendet.
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    paths:
+      - "proxmox/**"
+      - "dashboard/**"
+      - ".github/workflows/lint.yml"
+
+jobs:
+  shellcheck:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Dateiliste
+        run: |
+          {
+            ls proxmox/src/*/[0-9][0-9][0-9]-*.sh proxmox/src/*/payloads/*.sh
+            echo proxmox/tools/proxmox-auto-updater
+            echo proxmox/tools/proxmox-auto-updater-config
+            echo proxmox/tools/proxmox-pushover-config
+            echo proxmox/tools/proxmox-dashboard-views
+            echo proxmox/tools/vaultwarden-backup-setup
+            echo proxmox/tools/vaultwarden-offsite-backup
+            ls proxmox/tests/*.sh
+          } > "$RUNNER_TEMP/files.txt"
+          wc -l < "$RUNNER_TEMP/files.txt"
+
+      - name: ShellCheck (Fehler)
+        run: |
+          shellcheck --version | head -2
+          xargs -a "$RUNNER_TEMP/files.txt" \
+            shellcheck --shell=bash --severity=error --format=gcc
+
+      - name: ShellCheck (Warnungen, nur Hinweis)
+        if: always()
+        continue-on-error: true
+        run: |
+          xargs -a "$RUNNER_TEMP/files.txt" \
+            shellcheck --shell=bash --severity=warning --exclude=SC2034,SC2154 --format=json1 \
+            > "$RUNNER_TEMP/warnings.json" || true
+          python3 - "$RUNNER_TEMP/warnings.json" <<'PY'
+          import collections, json, sys
+          items = json.load(open(sys.argv[1]))["comments"]
+          print(f"{len(items)} Warnungen")
+          for code, n in collections.Counter(c["code"] for c in items).most_common():
+              print(f"  SC{code}: {n}")
+          for c in items:
+              print(f'{c["file"]}:{c["line"]}:{c["column"]}: SC{c["code"]}: {c["message"]}')
+          PY
+
+  pyflakes:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Pyflakes (Fehler wie undefinierte Namen)
+        run: |
+          python3 -m pip install --quiet pyflakes
+          files=(
+            proxmox/src/*/payloads/*.py
+            dashboard/*.py
+            proxmox/tools/proxmox-dashboard-ping
+            proxmox/tools/proxmox-external-urls
+            proxmox/tools/proxmox-managed-updates
+            proxmox/tools/proxmox-migrate-layout
+          )
+          python3 -m pyflakes "${files[@]}" | tee "$RUNNER_TEMP/pyflakes.txt" || true
+          # Nur echte Laufzeitfehler brechen ab; unbenutzte Importe o. Ä. sind Hinweise.
+          if grep -E "undefined name|referenced before assignment|syntax error|invalid syntax" "$RUNNER_TEMP/pyflakes.txt"; then
+            exit 1
+          fi
+
+  pins:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Gepinnte Commit-Stände (nur Hinweis)
+        run: python3 proxmox/check-pins.py

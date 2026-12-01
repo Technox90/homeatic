@@ -2,8 +2,10 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V183
+# PROXMOX MODULARER KOMPLETT-INSTALLER V185
 # =============================================================================
+# HINWEIS: Diese Datei wird erzeugt. Quellen: proxmox/src/installer/
+#          Änderungen dort vornehmen, dann: python3 proxmox/build.py
 # Kompaktes Hauptmenü (V107):
 #   O = Optimale Installation
 #   1 = Basis-Systeme
@@ -126,14 +128,24 @@ fi
 # Bash-Syntaxprüfung erfolgreich sind. Danach wird die neue Version per exec
 # mit denselben Argumenten gestartet. Der Guard verhindert eine Neustartschleife.
 proxmox_self_update_v147() {
+    # V184: Updates kommen nur noch aus dem neuesten GitHub-Release, nicht mehr
+    # direkt aus main. Releases entstehen erst, nachdem beide CI-Validierungen
+    # auf genau diesem Commit erfolgreich waren. Ältere oder gleiche Versionen
+    # werden nie installiert (kein Downgrade).
     local self="$PROXMOX_SELF_PATH"
-    local url="https://raw.githubusercontent.com/Technox90/homeatic/refs/heads/main/proxmox/proxmox.sh"
+    local repo_url="https://github.com/Technox90/homeatic"
+    local raw_base="https://raw.githubusercontent.com/Technox90/homeatic"
     local backup_dir="/home/backups/proxmox-installer-self-update"
     local tmp=""
     local stamp=""
     local backup=""
+    local release_url=""
+    local tag=""
+    local url=""
     local local_version="unbekannt"
     local remote_version="unbekannt"
+    local local_num=0
+    local remote_num=0
 
     [[ "${PROXMOX_SELFUPDATE_DONE:-0}" == "1" ]] && return 0
 
@@ -141,8 +153,8 @@ proxmox_self_update_v147() {
     echo "============================================================"
     echo " INSTALLER-UPDATEPRÜFUNG"
     echo "============================================================"
-    echo "Quelle:"
-    echo "  $url"
+    echo "Quelle: neuestes geprüftes Release"
+    echo "  $repo_url/releases/latest"
     echo
 
     if [[ ! -f "$self" ]]; then
@@ -156,6 +168,26 @@ proxmox_self_update_v147() {
         echo "          Self-Update wird übersprungen; vorhandener Installer startet weiter."
         return 0
     fi
+
+    # /releases/latest leitet auf /releases/tag/V<nummer> weiter; dafür ist
+    # weder die GitHub-API (Rate-Limit) noch ein JSON-Parser nötig.
+    release_url="$(
+        curl --silent --show-error --head --output /dev/null \
+            --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 30 \
+            --write-out '%{redirect_url}' \
+            "$repo_url/releases/latest" 2>/dev/null || true
+    )"
+    tag="${release_url##*/releases/tag/}"
+
+    if [[ "$release_url" != "$repo_url/releases/tag/"* ]] || [[ ! "$tag" =~ ^V[0-9]+$ ]]; then
+        echo "[WARNUNG] Neuestes Release konnte nicht ermittelt werden."
+        echo "          Vorhandener Installer startet unverändert weiter."
+        return 0
+    fi
+
+    url="$raw_base/$tag/proxmox/proxmox.sh"
+    echo "Release: $tag"
+    echo
 
     tmp="$(mktemp /tmp/proxmox-proxmox-selfupdate.XXXXXX)" || {
         echo "[WARNUNG] Temporäre Update-Datei konnte nicht angelegt werden."
@@ -174,16 +206,16 @@ proxmox_self_update_v147() {
 
     if [[ ! -s "$tmp" ]] ||
        ! head -n1 "$tmp" | grep -qx '#!/usr/bin/env bash' ||
-       ! grep -q '^# PROXMOX MODULARER KOMPLETT-INSTALLER V[0-9][0-9]*$' "$tmp"
+       ! grep -qx "# PROXMOX MODULARER KOMPLETT-INSTALLER $tag" "$tmp"
     then
-        echo "[WARNUNG] Heruntergeladene Datei ist kein gültiger Proxmox-Installer."
+        echo "[WARNUNG] Release-Datei ist kein gültiger Proxmox-Installer $tag."
         echo "          Lokale Datei wird NICHT verändert."
         rm -f -- "$tmp"
         return 0
     fi
 
     if ! bash -n "$tmp"; then
-        echo "[WARNUNG] GitHub-Version hat die Bash-Syntaxprüfung nicht bestanden."
+        echo "[WARNUNG] Release-Version hat die Bash-Syntaxprüfung nicht bestanden."
         echo "          Lokale Datei wird NICHT verändert."
         rm -f -- "$tmp"
         return 0
@@ -193,12 +225,10 @@ proxmox_self_update_v147() {
         grep -m1 -oE 'KOMPLETT-INSTALLER V[0-9]+' "$self" 2>/dev/null |
         awk '{print $NF}' || true
     )"
-    remote_version="$(
-        grep -m1 -oE 'KOMPLETT-INSTALLER V[0-9]+' "$tmp" 2>/dev/null |
-        awk '{print $NF}' || true
-    )"
     local_version="${local_version:-unbekannt}"
-    remote_version="${remote_version:-unbekannt}"
+    remote_version="$tag"
+    [[ "$local_version" =~ ^V([0-9]+)$ ]] && local_num="${BASH_REMATCH[1]}"
+    remote_num="${tag#V}"
 
     if cmp -s -- "$self" "$tmp"; then
         echo "[OK] Installer ist aktuell: $local_version"
@@ -206,7 +236,18 @@ proxmox_self_update_v147() {
         return 0
     fi
 
-    echo "[UPDATE] Neuer GitHub-Stand gefunden: $local_version -> $remote_version"
+    if (( 10#$remote_num <= 10#$local_num )); then
+        if (( 10#$remote_num == 10#$local_num )); then
+            echo "[OK] Installer entspricht Release $remote_version (lokal abweichende Datei bleibt erhalten)."
+        else
+            echo "[OK] Lokaler Installer $local_version ist neuer als Release $remote_version."
+        fi
+        echo "     Kein Update, kein Downgrade."
+        rm -f -- "$tmp"
+        return 0
+    fi
+
+    echo "[UPDATE] Neues Release gefunden: $local_version -> $remote_version"
 
     if ! install -d -m 0700 -o root -g root "$backup_dir"; then
         echo "[WARNUNG] Backup-Verzeichnis konnte nicht angelegt werden."
@@ -244,6 +285,36 @@ proxmox_self_update_v147() {
 }
 
 proxmox_self_update_v147 "$@"
+
+# V184: Fremdskripte nie mehr direkt aus einer curl-Ausgabe heraus ausführen.
+# Erst vollständig herunterladen, Inhalt und Bash-Syntax prüfen, dann starten.
+# Ein abgebrochener Download führt so zu einem Fehler statt zu einem leeren
+# oder halben Skriptlauf. Umgebungsvariablen vor dem Aufruf werden vererbt.
+run_remote_script_v184() {
+    local url="$1"
+    shift
+    local tmp rc=0
+
+    tmp="$(mktemp /tmp/proxmox-remote-script.XXXXXX)" || return 1
+
+    if ! curl -fsSL --retry 3 --retry-delay 2 --connect-timeout 10 --max-time 60 \
+        "$url" -o "$tmp"
+    then
+        echo "[FEHLER] Skript konnte nicht geladen werden: $url" >&2
+        rm -f -- "$tmp"
+        return 1
+    fi
+
+    if [[ ! -s "$tmp" ]] || ! bash -n "$tmp"; then
+        echo "[FEHLER] Skript ist leer oder hat ungültige Bash-Syntax: $url" >&2
+        rm -f -- "$tmp"
+        return 1
+    fi
+
+    bash "$tmp" "$@" || rc=$?
+    rm -f -- "$tmp"
+    return "$rc"
+}
 
 export DEBIAN_FRONTEND=noninteractive
 
@@ -1010,8 +1081,8 @@ run_install_step() {
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V183"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V183"
+TUI_TITLE="PROXMOX INSTALLER V185"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V185"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then
@@ -1925,7 +1996,7 @@ tui_main_menu() {
             result="$(
                 whiptail \
                     --backtitle "$TUI_BACKTITLE" \
-                    --title "HAUPTMENÜ · Version 174" \
+                    --title "HAUPTMENÜ · V185" \
                     --ok-button "Öffnen" \
                     --cancel-button "Beenden" \
                     --menu "${status}\n\nBereich auswählen" \
@@ -6327,7 +6398,7 @@ fi
 # V146: Der Auto-Updater wird nicht mehr doppelt im Master-Installer gepflegt.
 # Die kanonische, separat getestete Version wird unten aus proxmox/tools installiert.
 
-TOOLS_REF="7bf33669d3504c7494920a2eb09f0f4023f0b97e"
+TOOLS_REF="a67fde582a949654d0f867fa386be1bb27017f3f"
 TOOLS_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${TOOLS_REF}/proxmox/tools"
 TOOLS_CACHE="/home/downloads/proxmox/tools/${TOOLS_REF}"
 
@@ -8264,7 +8335,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V183",
+    "installer_version": "V185",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),
@@ -8741,7 +8812,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V183 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER V185 · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"
@@ -8846,7 +8917,15 @@ flock -n 9 || exit 0
 python3 - "$state" <<'PY_MONITOR'
 import datetime, json, os, pathlib, re, subprocess, sys, tempfile, urllib.parse, urllib.request, hashlib
 state = pathlib.Path(sys.argv[1])
-url = "https://raw.githubusercontent.com/Technox90/homeatic/refs/heads/main/proxmox/proxmox.sh"
+# V184: nur das neueste geprüfte Release zählt, nicht der aktuelle main-Stand.
+repo = "https://github.com/Technox90/homeatic"
+def latest_release_url():
+    req = urllib.request.Request(repo + "/releases/latest", method="HEAD", headers={"User-Agent":"Proxmox-Installer-Monitor"})
+    with urllib.request.urlopen(req, timeout=30) as response:
+        final = response.geturl()
+    match = re.fullmatch(re.escape(repo) + r"/releases/tag/(V[0-9]+)", final)
+    if not match: raise ValueError("Kein gültiges Release")
+    return match.group(1), "https://raw.githubusercontent.com/Technox90/homeatic/" + match.group(1) + "/proxmox/proxmox.sh"
 def atomic(path, content, mode=0o600):
     fd, tmp = tempfile.mkstemp(dir=path.parent)
     try:
@@ -8870,10 +8949,12 @@ result = {"checked":datetime.datetime.now(datetime.timezone.utc).isoformat(),"st
 try:
     local = pathlib.Path((state/"installer-path").read_text().strip()).read_bytes()
     result["local"] = version(local)
+    tag, url = latest_release_url()
     with urllib.request.urlopen(url, timeout=30) as response:
         remote = response.read(4*1024*1024+1)
     if len(remote)>4*1024*1024: raise ValueError("Installer zu groß")
     result["remote"] = version(remote)
+    if "V%d" % result["remote"] != tag: raise ValueError("Release-Tag passt nicht zur Installer-Version")
     subprocess.run(["bash","-n"], input=remote, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, check=True, timeout=15)
     result["status"] = "available" if result["remote"]>result["local"] else "current" if result["remote"]==result["local"] else "local_newer"
 except Exception as exc:
@@ -8897,7 +8978,7 @@ for i in (1,2):
     key = hashlib.sha256((user+"\0"+(device or "")).encode()).hexdigest()
     marker = state/f"sent-{key}"
     if marker.exists() and marker.read_text().strip()==str(result["remote"]): continue
-    data = {"token":cfg["PUSHOVER_APP_TOKEN"],"user":user,"title":f"Installer-Update V{result['remote']} verfügbar","message":f"Proxmox Master-Installer V{result['remote']} ist auf GitHub main verfügbar. Lokal: V{result['local']}. Installation über den Installer oder den aktivierten Auto-Updater.","url":"https://github.com/Technox90/homeatic/blob/main/proxmox/HISTORY.md","url_title":"Versionshistorie"}
+    data = {"token":cfg["PUSHOVER_APP_TOKEN"],"user":user,"title":f"Installer-Update V{result['remote']} verfügbar","message":f"Proxmox Master-Installer V{result['remote']} ist als geprüftes GitHub-Release verfügbar. Lokal: V{result['local']}. Installation über den Installer oder den aktivierten Auto-Updater.","url":"https://github.com/Technox90/homeatic/blob/main/proxmox/HISTORY.md","url_title":"Versionshistorie"}
     if device: data["device"]=device
     try:
         with urllib.request.urlopen("https://api.pushover.net/1/messages.json",data=urllib.parse.urlencode(data).encode(),timeout=20) as response:
@@ -9260,8 +9341,9 @@ while true; do
         header "PVE STORAGE-SHARE-HELPER"
         echo "Starte den aktuellen offiziellen Community-Scripts Storage-Share-Helper ..."
         echo
-        bash -c "$(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/pve/storage-share-helper.sh)"
-        exit $?
+        rc=0
+        run_remote_script_v184 https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/pve/storage-share-helper.sh || rc=$?
+        exit "$rc"
     fi
 
     if [[ "$INSTALL_SELECTION" == "17" ]]; then
@@ -12166,7 +12248,7 @@ verify_web_v107() {
 # Die komplette Dashboard-Logik liegt nicht mehr im Master-Installer.
 # Sie wird über einen unveränderlichen Git-Commit in /home/downloads gecacht
 # und anschließend mit source in den aktuellen Installer-Kontext eingebunden.
-PROXMOX_MODULE_REF="db6f3f2b40e082f9729abd0ac0b2db89cb4a52ae"
+PROXMOX_MODULE_REF="a67fde582a949654d0f867fa386be1bb27017f3f"
 PROXMOX_MODULE_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${PROXMOX_MODULE_REF}/proxmox/modules"
 
 load_proxmox_module_v140() {
@@ -15125,7 +15207,8 @@ EOF
 
 configure_vaultwarden_offsite_backup() {
     (( VAULTWARDEN_BACKUP_ENABLED )) || return 0
-    local source_base="https://raw.githubusercontent.com/Technox90/homeatic/main/proxmox/tools"
+    # V184: gleicher festgepinnter Commit wie alle anderen Tools, nicht main.
+    local source_base="$TOOLS_RAW_BASE"
     local tmp_script="/tmp/proxmox-vw-backup-setup"
     local tmp_runner="/tmp/proxmox-vw-backup-runner"
     local target remote host response ssh_hostkey
@@ -16506,7 +16589,7 @@ install_crowdsec_addon_v65() {
         fi
 
         if pct exec "$ctid" -- bash -lc \
-            'printf "y\n" | bash -c "$(curl -fsSL https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/addon/crowdsec.sh)"'
+            't="$(mktemp)" && curl -fsSL --retry 3 --connect-timeout 10 --max-time 60 https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/addon/crowdsec.sh -o "$t" && [ -s "$t" ] && bash -n "$t" && { printf "y\n" | bash "$t"; rc=$?; rm -f "$t"; exit "$rc"; }; rm -f "$t"; exit 1'
         then
             ok "CrowdSec in CT ${ctid} installiert."
         else
@@ -17061,12 +17144,15 @@ PY
             "http://${PULSE_IP}:7655/api/setup-script-url"
     )"
 
-    python3 - <<'PY' <<<"$response"
+    # V184: Antwort per Umgebungsvariable übergeben. Vorher konkurrierten
+    # Heredoc und Here-String um stdin; Python führte dadurch die JSON-Antwort
+    # als Code aus statt dieses Prüfskripts (ShellCheck SC2261).
+    PULSE_SETUP_RESPONSE="$response" python3 - <<'PY'
 import json
-import sys
+import os
 from urllib.parse import urlparse
 
-data = json.load(sys.stdin)
+data = json.loads(os.environ["PULSE_SETUP_RESPONSE"])
 
 token = data.get("setupToken")
 url = data.get("downloadURL")
@@ -19573,16 +19659,21 @@ fi
 echo
 echo "===== AKTUELLER PVE-UPS STATUS ====="
 
-pct exec "$CTID" -- \
-    curl -fsS \
-    --connect-timeout 3 \
-    --max-time 8 \
-    http://127.0.0.1:8080/api/status |
-python3 - <<'PY'
+# V185: Status erst lesen, dann per Umgebungsvariable übergeben. Vorher wurde
+# die Pipe vom Heredoc überschrieben und json.load() bekam keine Daten
+# (ShellCheck SC2259).
+PVE_UPS_STATUS="$(
+    pct exec "$CTID" -- \
+        curl -fsS \
+        --connect-timeout 3 \
+        --max-time 8 \
+        http://127.0.0.1:8080/api/status
+)"
+PVE_UPS_STATUS="$PVE_UPS_STATUS" python3 - <<'PY'
 import json
-import sys
+import os
 
-data = json.load(sys.stdin)
+data = json.loads(os.environ["PVE_UPS_STATUS"])
 
 appliance = data.get("appliance") or {}
 ups = (data.get("ups") or [{}])[0]
@@ -19965,12 +20056,8 @@ ensure_pve_ups_latest_v63() {
         var_skip_confirm=yes \
         var_auto_reboot=no \
         var_continue_on_error=no \
-        bash -c "$(
-            curl -fsSL \
-                --connect-timeout 10 \
-                --max-time 30 \
-                https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/pve/update-apps.sh
-        )"
+        run_remote_script_v184 \
+            https://raw.githubusercontent.com/community-scripts/ProxmoxVE/main/tools/pve/update-apps.sh
     then
         warn "Community-App-Updater meldete einen Fehler."
 

@@ -11,8 +11,8 @@ Dateien:
 - `collector.py` – sammelt Host-/Hardware-/VM-/LXC-Metriken.
 - `app.py` – Flask/Gunicorn API.
 - `index.html` – Basis-Frontend.
-- `branding-v151.css` – feste Toolbar und generisches Branding-Layout.
-- `branding-v151.js` – generisches Branding, Titel, Logo-Fallback und Favicon.
+- `branding-v154.css` – feste Toolbar und generisches Branding-Layout.
+- `branding-v154.js` – generisches Branding, Titel, Logo-Fallback und Favicon.
 - `assets/logo.png` – neutraler transparenter Logo-Platzhalter.
 - `assets/favicon.png` – neutraler transparenter Favicon-Platzhalter.
 - `views/` – auswählbare Dashboard-Darstellungen.

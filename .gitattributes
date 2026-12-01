@@ -1,0 +1,5 @@
+# Aus proxmox/src/ erzeugt (python3 proxmox/build.py). Auf GitHub im Diff eingeklappt.
+proxmox/proxmox.sh linguist-generated=true
+proxmox/modules/dashboard.sh linguist-generated=true
+*.sh text eol=lf
+*.py text eol=lf

@@ -1,12 +1,28 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V183 · 01.12.2026**  
+> **Aktueller Stand: V185 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
+--------------------------------------------------------
+- Installer und Dashboard-Modul werden aus kleinen Quellmodulen unter `proxmox/src/` erzeugt (`python3 proxmox/build.py`). Ausgeliefert wird weiterhin genau eine Datei; Self-Update, Schnellinstallation, Releases und gepinnte Module bleiben unverändert. Der Umbau-Commit ist byte-identisch zum vorherigen Stand.
+- 45 eingebettete Bash- und Python-Skripte (rund 30.000 Zeilen, u. a. OpenRGB-Manager, Dashboard-Patches, Pi-hole-Tools, PVE-UPS-Report) liegen als eigene Dateien unter `src/*/payloads/` und werden einzeln geprüft (bash -n, py_compile, ShellCheck, Pyflakes).
+- Versionsnummer nur noch in `proxmox/VERSION`; der Build setzt sie an allen Stellen ein. CI prüft, dass Quellen und erzeugte Dateien übereinstimmen.
+- Bugfix PVE-UPS: Abschließende Statusausgabe des Konfigurations-/Report-Skripts bekam wegen Pipe vor einem Python-Heredoc keine Daten und brach am Ende mit Fehler ab; Daten jetzt per Umgebungsvariable. Gleicher Fix für die USV-Leistungsausgabe im Dashboard-Modul (aktiv nach dem nächsten Dashboard-Pin-Update).
+- Ausfallrisiko behoben: Der Pin des Dashboard-Moduls zeigte auf einen Commit, der in keinem Branch mehr enthalten war (GitHub kann solche Commits jederzeit löschen; Neuinstallationen wären dann abgebrochen), der Tools-Pin nur auf einen Neben-Branch. Beide zeigen jetzt auf den inhaltsgleichen V183-Release-Commit auf main. `check-pins.py` meldet solche Pins künftig als Fehler.
+- Neuer Lint-Workflow (ShellCheck auf Quellmodulen, Pyflakes, Hinweis auf veraltete Commit-Pins über `proxmox/check-pins.py`), nicht Teil des Release-Gates.
+
+01.12.2026 – V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
+--------------------------------------------------------
+- Installer-Self-Update und Update-Monitor laden nur noch das neueste GitHub-Release (`/releases/latest`), nicht mehr den aktuellen `main`-Stand. Releases entstehen erst nach erfolgreicher CI auf genau diesem Commit. Der Versionskopf muss zum Release-Tag passen; ältere oder gleiche Versionen werden nie installiert (kein Downgrade). Bei Fehlern startet der vorhandene Installer unverändert weiter.
+- Fremdskripte (Storage-Share-Helper, Community-App-Updater, CrowdSec) werden nicht mehr direkt per `bash -c "$(curl …)"` ausgeführt, sondern vollständig geladen, auf Inhalt und Bash-Syntax geprüft und erst dann gestartet. Vaultwarden-Backup-Tools kommen aus demselben festgepinnten Commit wie alle anderen Tools.
+- Bugfix Pulse: Die Setup-Antwort wurde wegen doppelter stdin-Umleitung als Python-Code ausgeführt statt geprüft; automatische PVE-Registrierung in Pulse bekam dadurch kein Token. Antwort wird jetzt per Umgebungsvariable übergeben (gefunden durch ShellCheck).
+- Aufräumen: veraltete Branding-Dateien V151/V153 und die doppelte `history.txt` entfernt; `HISTORY.md` ist die einzige Versionshistorie. Neuer Offline-Test für das Self-Update und zusätzlicher ShellCheck-Workflow. Pi-hole-Standardpasswort bleibt unverändert.
 
 01.12.2026 – V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix
 --------------------------------------------------------
