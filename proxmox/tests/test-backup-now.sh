@@ -80,12 +80,13 @@ out="$(run_now 2>&1)" || true
 
 # 7) Host-Backup: Archiv, Inhalt, Aufbewahrung
 src="$W/src"; mkdir -p "$src"; echo data > "$src/kuma.db"
-sed "s#^PATHS=(#PATHS=(\n    $src#" "$HOST" > "$W/host.sh"
+# Nur den Testordner sichern (keine echten Systempfade der Testumgebung).
+awk -v src="$src" '/^PATHS=\(/{print "PATHS=(" src ")"; skip=1; next} skip&&/^\)/{skip=0; next} !skip' "$HOST" > "$W/host.sh"
 for i in $(seq 1 16); do touch "$STORE/dummy"; mkdir -p "$STORE/host-backup/$(hostname -s)"; touch "$STORE/host-backup/$(hostname -s)/host-$(hostname -s)-202601$(printf %02d "$i")-000000.tar.zst"; done
 out="$(PATH="$W/bin:$PATH" bash "$W/host.sh" nas-backup 2>&1)" && rc=0 || rc=$?
 newest="$(find "$STORE/host-backup" -name 'host-*.tar.zst' | sort | tail -1)"
 n=$(find "$STORE/host-backup" -name 'host-*.tar.zst' | wc -l)
-[[ $rc == 0 && $n == 14 ]] && PATH="$W/bin:$PATH" zstd -dc "$newest" | tar -t | grep -q "kuma.db" \
+[[ $rc == 0 && $n == 14 ]] && [[ "$(PATH="$W/bin:$PATH" zstd -dc "$newest" | tar -t)" == *kuma.db* ]] \
   && pass "Host-Backup enthält Daten, 14 neueste bleiben" || bad "Host-Backup rc=$rc n=$n $out"
 out="$(PATH="$W/bin:$PATH" STATE="$W/none" bash "$HOST" 2>&1)" && rc=0 || rc=$?
 [[ $rc == 0 ]] && grep -q "übersprungen" <<<"$out" && pass "Host-Backup ohne Job: übersprungen" || bad "ohne Job rc=$rc"
