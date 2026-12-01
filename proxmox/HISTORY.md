@@ -1,12 +1,21 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V189 · 01.12.2026**  
+> **Aktueller Stand: V190 · 02.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+02.12.2026 – V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
+--------------------------------------------------------
+- Klare Titel und Legenden: „CPU-Auslastung & I/O-Wartezeit“, „Arbeitsspeicher & Systemlaufwerk“, „Stromverbrauch“ (Gesamtserver (IPMI), CPU gesamt, CPU-Kerne, Arbeitsspeicher), „Netzwerk-Durchsatz“ (Empfangen/Gesendet), „Datenträger-Durchsatz“, „Systemlast (Load Average)“ (Ø 1/5/15 Minuten), „Mainboard-Temperaturen“ und „CPU-, GPU- & SSD-Temperatur“.
+- Symbole an jedem Diagrammtitel; beim Überfahren (oder per Tastatur-Fokus) erscheint eine Erklärung, was das Diagramm zeigt und wie man es liest. In den Dashboard-Einstellungen unter „Verlauf-Diagramme“ abschaltbar (pro Browser).
+- Keine Dopplungen: Die CPU-Temperatur erscheint nur noch im Diagramm „CPU-, GPU- & SSD-Temperatur“ (bleibt im Mainboard-Diagramm, falls jenes ausgeblendet ist). Quellen ohne Messwert (Temperatur < 10 °C, 0 W, nie gemeldet) werden weder gezeichnet noch gelistet.
+- Anwendungsspezifische Skalierung: Temperatur Min − 5 °C bis Max + 5 °C; Prozent Min − 5 bis Max + 5 (begrenzt auf 0–100 %); Watt Min − 5 bis Max + 5 W (ab 0); Datenraten 0 bis Spitze + 10 %; Systemlast 0 bis Spitze + 0,5. Achsenwerte auf runde Schritte (1/2/2,5/5/10), Linien bleiben im Diagrammbereich. Automatische Skalierung in den Einstellungen abschaltbar.
+- Achsenbeschriftung wird nicht mehr abgeschnitten (z. B. „100 MB/s“, „3,75 GB/s“): Der linke Rand passt sich der breitesten Beschriftung an.
+- Test `dashboard/tests/history-charts.test.js` ersetzt den V188-Test. Auslieferung über das verwaltete Dashboard-Update.
 
 01.12.2026 – V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
 --------------------------------------------------------

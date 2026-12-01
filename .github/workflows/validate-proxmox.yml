@@ -538,8 +538,8 @@ jobs:
       - name: V161 browser tab title regression tests
         run: node dashboard/tests/browser-tab.test.js
 
-      - name: V188 Temperaturdiagramm-Skalierung
-        run: node dashboard/tests/temp-scale.test.js
+      - name: V190 Verlauf-Diagramme
+        run: node dashboard/tests/history-charts.test.js
 
       - name: V162 logo polling stability
         run: |

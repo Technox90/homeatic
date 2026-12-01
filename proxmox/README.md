@@ -4,7 +4,16 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V189 · 01.12.2026**
+**Installationskandidat: V190 · 02.12.2026**
+
+## V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
+
+- Klare Titel und Legenden: „CPU-Auslastung & I/O-Wartezeit“, „Arbeitsspeicher & Systemlaufwerk“, „Stromverbrauch“ (Gesamtserver (IPMI), CPU gesamt, CPU-Kerne, Arbeitsspeicher), „Netzwerk-Durchsatz“ (Empfangen/Gesendet), „Datenträger-Durchsatz“, „Systemlast (Load Average)“ (Ø 1/5/15 Minuten), „Mainboard-Temperaturen“ und „CPU-, GPU- & SSD-Temperatur“.
+- Symbole an jedem Diagrammtitel; beim Überfahren (oder per Tastatur-Fokus) erscheint eine Erklärung, was das Diagramm zeigt und wie man es liest. In den Dashboard-Einstellungen unter „Verlauf-Diagramme“ abschaltbar (pro Browser).
+- Keine Dopplungen: Die CPU-Temperatur erscheint nur noch im Diagramm „CPU-, GPU- & SSD-Temperatur“ (bleibt im Mainboard-Diagramm, falls jenes ausgeblendet ist). Quellen ohne Messwert (Temperatur < 10 °C, 0 W, nie gemeldet) werden weder gezeichnet noch gelistet.
+- Anwendungsspezifische Skalierung: Temperatur Min − 5 °C bis Max + 5 °C; Prozent Min − 5 bis Max + 5 (begrenzt auf 0–100 %); Watt Min − 5 bis Max + 5 W (ab 0); Datenraten 0 bis Spitze + 10 %; Systemlast 0 bis Spitze + 0,5. Achsenwerte auf runde Schritte (1/2/2,5/5/10), Linien bleiben im Diagrammbereich. Automatische Skalierung in den Einstellungen abschaltbar.
+- Achsenbeschriftung wird nicht mehr abgeschnitten (z. B. „100 MB/s“, „3,75 GB/s“): Der linke Rand passt sich der breitesten Beschriftung an.
+- Test `dashboard/tests/history-charts.test.js` ersetzt den V188-Test. Auslieferung über das verwaltete Dashboard-Update.
 
 ## V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
 
@@ -446,6 +455,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
+
+- Verlauf: klare Titel/Legenden, Symbole mit Erklärung (abschaltbar), keine Dopplungen, Skalierung je Messgröße, Beschriftung nicht mehr abgeschnitten.
+
 ### V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
 
 - `proxmox-backup-jetzt` beendet sich nach dem Backup selbst; nächtliches Host-Backup (u. a. Uptime-Kuma-Daten) um 01:15.
@@ -461,9 +474,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
 
 - Nur noch 10 APT-Logs/-Backups, Root-Disk-Warnung beim Start, Dashboard-Pin mit USV-Fix.
-
-### V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
-
-- Quellen in Module aufgeteilt, eingebettete Skripte als eigene Dateien, zentrale VERSION, PVE-UPS-Statusfix.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

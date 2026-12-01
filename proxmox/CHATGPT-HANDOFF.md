@@ -1,6 +1,6 @@
 # ChatGPT-Handoff · Proxmox
 
-Stand: 01.12.2026
+Stand: 02.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
 
@@ -11,12 +11,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V189
+- Aktueller Installationskandidat: V190
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V190: Verlauf-Diagramme in `dashboard/branding-v154.js` (Block „V190“, ersetzt V188): `HISTORY_CHARTS` mit Titel, Symbol, Erklärung, Legenden-Namen und Skalierungsart je Canvas-ID; eigene Zeichenroutine mit dynamischem linken Rand; Einstellungen „Verlauf-Diagramme“ (localStorage `proxmoxHistoryPrefs`: icons, autoscale). Test `dashboard/tests/history-charts.test.js`.
 
 V189: `proxmox-backup-jetzt` (systemd-run-Dienst, Anzeige endet selbst, Strg+C nur Anzeige) und `proxmox-host-backup` + Timer 01:15 (`/home/Data`, `/root/passwort`, `/etc/pve` … nach `<Speicher>/host-backup/<host>/`, 14 behalten). Bind-Mounts wie Uptime Kuma (`/home/Data/uptime-kuma`) erfasst vzdump nicht – daher Host-Backup. Statusbericht prüft Host-Backup-Alter.
 
