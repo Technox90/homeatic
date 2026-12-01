@@ -12,6 +12,7 @@
 --------------------------------------------------------
 - Installer-Self-Update und Update-Monitor laden nur noch das neueste GitHub-Release (`/releases/latest`), nicht mehr den aktuellen `main`-Stand. Releases entstehen erst nach erfolgreicher CI auf genau diesem Commit. Der Versionskopf muss zum Release-Tag passen; ältere oder gleiche Versionen werden nie installiert (kein Downgrade). Bei Fehlern startet der vorhandene Installer unverändert weiter.
 - Fremdskripte (Storage-Share-Helper, Community-App-Updater, CrowdSec) werden nicht mehr direkt per `bash -c "$(curl …)"` ausgeführt, sondern vollständig geladen, auf Inhalt und Bash-Syntax geprüft und erst dann gestartet. Vaultwarden-Backup-Tools kommen aus demselben festgepinnten Commit wie alle anderen Tools.
+- Bugfix Pulse: Die Setup-Antwort wurde wegen doppelter stdin-Umleitung als Python-Code ausgeführt statt geprüft; automatische PVE-Registrierung in Pulse bekam dadurch kein Token. Antwort wird jetzt per Umgebungsvariable übergeben (gefunden durch ShellCheck).
 - Aufräumen: veraltete Branding-Dateien V151/V153 und die doppelte `history.txt` entfernt; `HISTORY.md` ist die einzige Versionshistorie. Neuer Offline-Test für das Self-Update und zusätzlicher ShellCheck-Workflow. Pi-hole-Standardpasswort bleibt unverändert.
 
 01.12.2026 – V183 · IPv6-Erstinstallation und HAOS-Guest-Agent-Fix

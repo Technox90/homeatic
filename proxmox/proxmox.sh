@@ -17142,12 +17142,15 @@ PY
             "http://${PULSE_IP}:7655/api/setup-script-url"
     )"
 
-    python3 - <<'PY' <<<"$response"
+    # V184: Antwort per Umgebungsvariable übergeben. Vorher konkurrierten
+    # Heredoc und Here-String um stdin; Python führte dadurch die JSON-Antwort
+    # als Code aus statt dieses Prüfskripts (ShellCheck SC2261).
+    PULSE_SETUP_RESPONSE="$response" python3 - <<'PY'
 import json
-import sys
+import os
 from urllib.parse import urlparse
 
-data = json.load(sys.stdin)
+data = json.loads(os.environ["PULSE_SETUP_RESPONSE"])
 
 token = data.get("setupToken")
 url = data.get("downloadURL")

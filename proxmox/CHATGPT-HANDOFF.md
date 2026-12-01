@@ -16,7 +16,7 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
 
-V184: Self-Update und Update-Monitor nur aus dem neuesten GitHub-Release (nicht main), Versionskopf muss zum Tag passen, kein Downgrade. Fremdskripte über `run_remote_script_v184` erst nach Download-/Syntaxprüfung. `history.txt` entfernt, `HISTORY.md` ist die einzige Historie. Pi-hole-Standardpasswort bewusst unverändert.
+V184: Self-Update und Update-Monitor nur aus dem neuesten GitHub-Release (nicht main), Versionskopf muss zum Tag passen, kein Downgrade. Fremdskripte über `run_remote_script_v184` erst nach Download-/Syntaxprüfung. `history.txt` entfernt, `HISTORY.md` ist die einzige Historie. Pi-hole-Standardpasswort bewusst unverändert. Pulse-Setup-Antwort wird per Umgebungsvariable geprüft (vorher stdin-Konflikt).
 
 V183: Einzeln geprüfte QGA/NetworkManager-Befehle, keine Gast-Shell für VM-IPv6, idempotente Adressvergabe und Abbruch der VM-Konfiguration bei Timeout. IPv6-Opt-in in der normalen Installationskonfiguration, ULA für HAOS vor Erststart, LXC-Synchronisierung am Ende der Installation. Pausierte Konfigurationen bleiben pausiert.
 
