@@ -26,6 +26,9 @@ jobs:
             [[ -z "$out" ]] || { echo "$f: $out"; exit 1; }
           done
           python3 -m py_compile proxmox/src/*/payloads/*.py proxmox/build.py proxmox/check-pins.py
+          if grep -nE 'Version [0-9]{3}\b' proxmox/proxmox.sh; then
+            echo "Fest eingetragene Versionsnummer gefunden; @INSTALLER_VERSION@ verwenden"; exit 1
+          fi
           if grep -rn '^#@embed ' proxmox/proxmox.sh proxmox/modules/dashboard.sh; then
             echo "Unaufgelöste #@embed-Zeile in erzeugter Datei"; exit 1
           fi
