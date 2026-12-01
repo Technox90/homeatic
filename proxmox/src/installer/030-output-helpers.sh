@@ -12,6 +12,29 @@ PROXMOX_DOWNLOAD_DIR="/home/downloads"
 PROXMOX_IMAGE_DIR="/home/img"
 PROXMOX_APP_ROOT="/opt"
 
+# V186: Wiederkehrende Logs/Backups begrenzen. Behält die <anzahl> neuesten
+# Einträge eines Musters (Zeitstempel im Namen, sortiert nach Name) und
+# löscht ältere. Löscht nur direkt im angegebenen Ordner und nur Einträge,
+# deren Name mit dem festen Präfix beginnt.
+prune_keep_newest_v186() {
+    local dir="$1" prefix="$2" keep="$3"
+    local entries=() entry count=0
+
+    [[ -d "$dir" && -n "$prefix" && "$keep" =~ ^[0-9]+$ ]] || return 0
+
+    while IFS= read -r -d '' entry; do
+        entries+=("$entry")
+    done < <(find "$dir" -mindepth 1 -maxdepth 1 -name "${prefix}*" -print0 | sort -rz)
+
+    for entry in "${entries[@]}"; do
+        count=$((count + 1))
+        (( count > keep )) || continue
+        [[ "$(basename -- "$entry")" == "$prefix"* ]] || continue
+        rm -rf -- "$entry"
+    done
+    return 0
+}
+
 proxmox_backup_secrets_v139() {
     install -d -m 0700 -o root -g root "$PROXMOX_SECRET_DIR" "$PROXMOX_SECRET_BACKUP_DIR"
 

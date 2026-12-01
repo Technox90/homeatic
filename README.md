@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V185 · Proxmox Master Installer · 01.12.2026**
+**Aktueller Stand: V186 · Proxmox Master Installer · 01.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -137,6 +137,10 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
+
+- Nur noch 10 APT-Logs/-Backups, Root-Disk-Warnung beim Start, Dashboard-Pin mit USV-Fix.
+
 ### V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
 
 - Quellen in Module aufgeteilt, eingebettete Skripte als eigene Dateien, zentrale VERSION, PVE-UPS-Statusfix.
@@ -152,9 +156,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V182 · Lokales Dual Stack und sichere Docker-Wartung
 
 - Optionale feste ULA-Adressen für Host und unterstützte Gäste, Healthcheck-Retry und unabhängige Speicherwartung.
-
-### V181 · KitchenOwl Einkaufslisten
-
-- Docker-LXC mit 4 CPU, 4 GB RAM, 16 GB Disk; lokale TLS-, Dashboard-, Update- und externe URL-Integration.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**

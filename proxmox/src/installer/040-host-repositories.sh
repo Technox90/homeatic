@@ -97,6 +97,11 @@ ensure_pve_no_subscription_repositories_v109() {
     mkdir -p "$backup_dir"
     chmod 700 "$backup_dir"
 
+    # V186: Jeder Installer-Start erzeugt ein Log und ein APT-Backup; nur die
+    # 10 neuesten behalten (das aktuelle Log entsteht erst danach).
+    prune_keep_newest_v186 "$BACKUP_ROOT" "apt-before-no-subscription-" 10
+    prune_keep_newest_v186 "$DIAGNOSE_ROOT" "apt-no-subscription-" 9
+
     # Vor jeder Normalisierung eine vollständige Kopie der APT-Quellen sichern.
     [[ -e /etc/apt/sources.list ]] && cp -a /etc/apt/sources.list "$backup_dir/"
     [[ -d /etc/apt/sources.list.d ]] && cp -a /etc/apt/sources.list.d "$backup_dir/"

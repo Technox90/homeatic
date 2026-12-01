@@ -4,7 +4,13 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V185 · 01.12.2026**
+**Installationskandidat: V186 · 01.12.2026**
+
+## V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
+
+- Jeder Installer-Start legte ein neues `apt-no-subscription-…log` und ein APT-Backup an; jetzt bleiben jeweils nur die 10 neuesten erhalten (`prune_keep_newest_v186`, löscht nur Einträge mit festem Präfix im jeweiligen Ordner).
+- Root-Disk-Prüfung beim Start: Belegung und freier Platz werden angezeigt; ab 80 % Warnung, ab 90 % kritisch, jeweils mit den größten Verbrauchern auf der Root-Disk (Image-Cache, local, Backups, Downloads, Logs). Nur Hinweis, kein Abbruch, keine automatische Löschung.
+- `PROXMOX_MODULE_REF` auf den V185-Release-Commit gesetzt: Der Fix für die USV-Leistungsausgabe im Dashboard-Modul ist damit aktiv. Die CI lehnt Pins ab, die nicht auf main liegen.
 
 ## V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
 
@@ -409,6 +415,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
+
+- Nur noch 10 APT-Logs/-Backups, Root-Disk-Warnung beim Start, Dashboard-Pin mit USV-Fix.
+
 ### V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
 
 - Quellen in Module aufgeteilt, eingebettete Skripte als eigene Dateien, zentrale VERSION, PVE-UPS-Statusfix.
@@ -424,9 +434,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V182 · Lokales Dual Stack und sichere Docker-Wartung
 
 - Optionale feste ULA-Adressen für Host und unterstützte Gäste, Healthcheck-Retry und unabhängige Speicherwartung.
-
-### V181 · KitchenOwl Einkaufslisten
-
-- Docker-LXC mit 4 CPU, 4 GB RAM, 16 GB Disk; lokale TLS-, Dashboard-, Update- und externe URL-Integration.
 
 **[Vollständige Versionshistorie](HISTORY.md)**
