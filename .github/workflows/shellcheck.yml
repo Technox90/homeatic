@@ -1,15 +1,18 @@
 name: ShellCheck
 
-# Eigenständiger Workflow: Er ist bewusst NICHT Teil des Release-Gates
+# Eigenständiger Workflow: bewusst NICHT Teil des Release-Gates
 # (proxmox-release.yml wartet nur auf die beiden Validierungs-Workflows).
-# Echte Fehler (Schweregrad "error") lassen den Lauf rot werden; Warnungen
-# und Stilhinweise erscheinen nur als Annotationen.
+# Geprüft werden die Quellmodule und ausgelagerten Skripte unter proxmox/src/,
+# damit Meldungen direkt auf die gepflegte Datei und Zeile zeigen.
+#   * Schweregrad "error" lässt den Lauf rot werden.
+#   * Warnungen erscheinen als Hinweis mit Zusammenfassung nach Regel.
+# SC2034/SC2154 (Variable woanders gesetzt/genutzt) sind bei aufgeteilten
+# Modulen zwangsläufig und deshalb ausgeblendet.
 
 on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
     paths:
       - "proxmox/**"
       - ".github/workflows/shellcheck.yml"
@@ -20,25 +23,37 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: Dateiliste
+        run: |
+          {
+            ls proxmox/src/*/[0-9][0-9][0-9]-*.sh proxmox/src/*/payloads/*.sh
+            echo proxmox/tools/proxmox-auto-updater
+            echo proxmox/tools/proxmox-auto-updater-config
+            echo proxmox/tools/proxmox-pushover-config
+            echo proxmox/tools/proxmox-dashboard-views
+            ls proxmox/tests/*.sh
+          } > "$RUNNER_TEMP/files.txt"
+          wc -l < "$RUNNER_TEMP/files.txt"
+
       - name: ShellCheck (Fehler)
         run: |
-          shellcheck --version
-          files=(
-            proxmox/proxmox.sh
-            proxmox/modules/dashboard.sh
-            proxmox/tools/proxmox-auto-updater
-            proxmox/tools/proxmox-auto-updater-config
-            proxmox/tools/proxmox-pushover-config
-            proxmox/tools/proxmox-dashboard-views
-            proxmox/tests/test-auto-updater.sh
-            proxmox/tests/test-self-update.sh
-          )
-          shellcheck --shell=bash --severity=error --format=gcc "${files[@]}"
+          shellcheck --version | head -2
+          xargs -a "$RUNNER_TEMP/files.txt" \
+            shellcheck --shell=bash --severity=error --format=gcc
 
       - name: ShellCheck (Warnungen, nur Hinweis)
         if: always()
         continue-on-error: true
         run: |
-          shellcheck --shell=bash --severity=warning --format=gcc \
-            proxmox/proxmox.sh proxmox/modules/dashboard.sh proxmox/tools/proxmox-auto-updater \
-            | head -n 200
+          xargs -a "$RUNNER_TEMP/files.txt" \
+            shellcheck --shell=bash --severity=warning --exclude=SC2034,SC2154 --format=json1 \
+            > "$RUNNER_TEMP/warnings.json" || true
+          python3 - "$RUNNER_TEMP/warnings.json" <<'PY'
+          import collections, json, sys
+          items = json.load(open(sys.argv[1]))["comments"]
+          print(f"{len(items)} Warnungen")
+          for code, n in collections.Counter(c["code"] for c in items).most_common():
+              print(f"  SC{code}: {n}")
+          for c in items:
+              print(f'{c["file"]}:{c["line"]}:{c["column"]}: SC{c["code"]}: {c["message"]}')
+          PY
