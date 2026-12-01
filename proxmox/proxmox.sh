@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V188
+# PROXMOX MODULARER KOMPLETT-INSTALLER V189
 # =============================================================================
 # HINWEIS: Diese Datei wird erzeugt. Quellen: proxmox/src/installer/
 #          Änderungen dort vornehmen, dann: python3 proxmox/build.py
@@ -1140,8 +1140,8 @@ run_install_step() {
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V188"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V188"
+TUI_TITLE="PROXMOX INSTALLER V189"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V189"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then
@@ -2055,7 +2055,7 @@ tui_main_menu() {
             result="$(
                 whiptail \
                     --backtitle "$TUI_BACKTITLE" \
-                    --title "HAUPTMENÜ · V188" \
+                    --title "HAUPTMENÜ · V189" \
                     --ok-button "Öffnen" \
                     --cancel-button "Beenden" \
                     --menu "${status}\n\nBereich auswählen" \
@@ -7105,6 +7105,28 @@ def report_guests(node):
         out(f"{vmid:<5} {kind:<4} {name[:22]:<22} {status:<9} {pct(mem_pct):>5} {disk_txt:>5}  {', '.join(hint)}")
 
 
+def report_host_backups(node, jobs):
+    """V189: Host-Backups (proxmox-host-backup) auf dem Speicher des Backup-Jobs."""
+    storage = next((j.get("storage") for j in (jobs or [])
+                    if str(j.get("enabled", 1)) != "0" and j.get("storage")), None)
+    if not storage:
+        return
+    info = pvesh(f"/storage/{storage}") or {}
+    base = info.get("path")
+    if not base:
+        return
+    files = sorted(pathlib.Path(base, "host-backup", node).glob(f"host-{node}-*.tar.zst"))
+    if not files:
+        out("Host-Backup: noch keines vorhanden (nächtlich 01:15 oder proxmox-backup-jetzt)")
+        note("Noch kein Host-Backup (/home/Data, Konfiguration) vorhanden")
+        return
+    newest = files[-1]
+    age = datetime.datetime.now() - datetime.datetime.fromtimestamp(newest.stat().st_mtime)
+    out(f"Host-Backup: {len(files)} vorhanden, neuestes {newest.name} ({gib(newest.stat().st_size)})")
+    if age.days >= BACKUP_MAX_AGE_DAYS:
+        warn(f"Letztes Host-Backup ist {age.days} Tage alt")
+
+
 def report_backups(node):
     section("Backups")
     jobs = pvesh("/cluster/backup")
@@ -7118,13 +7140,17 @@ def report_backups(node):
                 f"({'alle' if job.get('all') else job.get('vmid', '?')})")
         if not enabled:
             warn("Kein aktiver Backup-Job in Proxmox geplant")
+    report_host_backups(node, jobs)
     tasks = pvesh(f"/nodes/{node}/tasks", "--typefilter", "vzdump", "--limit", "5") or []
     if not tasks:
         out("Letzte Backups: keine vzdump-Läufe gefunden")
         return
     for task in tasks:
         start = datetime.datetime.fromtimestamp(task.get("starttime", 0))
-        out(f"  {start:%d.%m.%Y %H:%M}  {task.get('status', 'läuft')}  {task.get('id') or ''}".rstrip())
+        status = str(task.get("status", "läuft"))
+        if len(status) > 60:
+            status = status[:57] + "…"
+        out(f"  {start:%d.%m.%Y %H:%M}  {status}  {task.get('id') or ''}".rstrip())
     newest = max(tasks, key=lambda t: t.get("starttime", 0))
     age = datetime.datetime.now() - datetime.datetime.fromtimestamp(newest.get("starttime", 0))
     if newest.get("status") not in (None, "OK"):
@@ -7252,6 +7278,277 @@ __PROXMOX_STATUS_REPORT_V187__
 
 install_status_report_tool_v187
 
+# -----------------------------------------------------------------------------
+# V189 · Backup sofort (selbstbeendende Anzeige) + nächtliches Host-Backup
+# -----------------------------------------------------------------------------
+install_backup_tools_v189() {
+    local name tmp changed=0
+    for name in proxmox-host-backup proxmox-backup-jetzt; do
+        tmp="/usr/local/sbin/${name}.tmp"
+        case "$name" in
+            proxmox-host-backup)
+                cat > "$tmp" <<'__PROXMOX_HOST_BACKUP_V189__'
+#!/usr/bin/env bash
+# proxmox-host-backup (V189)
+# Sichert Host-Daten, die vzdump nicht erfasst (Bind-Mounts wie Uptime Kuma,
+# Setup-Profile, lokale CA, Passwortdateien, Proxmox-/Netzwerk-Konfiguration),
+# als tar.zst auf denselben Speicher wie den Proxmox-Backup-Job.
+#
+#   proxmox-host-backup              Speicher aus dem ersten aktiven Backup-Job
+#   proxmox-host-backup <speicher>   bestimmten Proxmox-Speicher verwenden
+#
+# Ohne aktiven Backup-Job wird nichts getan (Exit 0). Es bleiben die
+# PROXMOX_HOST_BACKUP_KEEP (Standard 14) neuesten Host-Backups erhalten.
+set -Eeuo pipefail
+umask 077
+
+KEEP="${PROXMOX_HOST_BACKUP_KEEP:-14}"
+NODE="$(hostname -s)"
+PATHS=(
+    /etc/pve
+    /etc/vzdump.conf
+    /etc/network/interfaces
+    /etc/hosts
+    /etc/hostname
+    /etc/resolv.conf
+    /etc/apt/sources.list.d
+    /etc/systemd/system
+    /etc/cron.d
+    /home/Data
+    /root/passwort
+    /root/.config
+    /usr/local/sbin
+)
+
+backup_job_storage() {
+    pvesh get /cluster/backup --output-format json 2>/dev/null | python3 -c '
+import json, sys
+try:
+    jobs = json.load(sys.stdin)
+except ValueError:
+    jobs = []
+for job in jobs:
+    if str(job.get("enabled", 1)) != "0" and job.get("storage"):
+        print(job["storage"])
+        break
+'
+}
+
+storage="${1:-}"
+[[ -n "$storage" ]] || storage="$(backup_job_storage || true)"
+if [[ -z "$storage" ]]; then
+    echo "[INFO] Kein aktiver Backup-Job eingerichtet; Host-Backup übersprungen."
+    exit 0
+fi
+[[ "$storage" =~ ^[A-Za-z0-9][A-Za-z0-9_.-]*$ ]] || { echo "[FEHLER] Ungültiger Speichername: $storage"; exit 1; }
+
+# pvesm status aktiviert (mountet) den Speicher bei Bedarf.
+if ! pvesm status --storage "$storage" >/dev/null 2>&1; then
+    echo "[FEHLER] Speicher '$storage' ist nicht verfügbar."
+    exit 1
+fi
+base="$(pvesh get "/storage/$storage" --output-format json 2>/dev/null |
+    python3 -c 'import json,sys; print(json.load(sys.stdin).get("path",""))' || true)"
+if [[ -z "$base" || ! -d "$base" ]]; then
+    echo "[FEHLER] Speicher '$storage' hat keinen Verzeichnispfad (nur Directory/NFS/CIFS möglich)."
+    exit 1
+fi
+
+target_dir="$base/host-backup/$NODE"
+mkdir -p "$target_dir"
+stamp="$(date +%Y%m%d-%H%M%S)"
+final="$target_dir/host-$NODE-$stamp.tar.zst"
+tmp="$target_dir/.host-$NODE-$stamp.tar.zst.tmp"
+trap 'rm -f -- "$tmp"' EXIT
+
+rel=()
+for path in "${PATHS[@]}"; do
+    [[ -e "$path" ]] && rel+=("${path#/}")
+done
+
+echo "[INFO] Host-Backup nach $storage: ${PATHS[*]}"
+set +e
+tar -C / --create --file - --warning=no-file-changed --warning=no-file-removed "${rel[@]}" |
+    zstd -q -T0 -3 -o "$tmp"
+codes=("${PIPESTATUS[@]}")
+set -e
+# tar-Exit 1 = Dateien änderten sich während des Lesens (z. B. Logs); kein Fehler.
+if (( codes[0] > 1 || codes[1] != 0 )); then
+    echo "[FEHLER] Host-Backup fehlgeschlagen (tar=${codes[0]}, zstd=${codes[1]})."
+    exit 1
+fi
+mv -f -- "$tmp" "$final"
+chmod 600 "$final" 2>/dev/null || true
+
+mapfile -t old < <(find "$target_dir" -maxdepth 1 -type f -name "host-$NODE-*.tar.zst" | sort | head -n "-$KEEP")
+for file in "${old[@]}"; do
+    rm -f -- "$file"
+done
+
+echo "[OK] Host-Backup: $final ($(du -h "$final" | cut -f1))"
+__PROXMOX_HOST_BACKUP_V189__
+                ;;
+            proxmox-backup-jetzt)
+                cat > "$tmp" <<'__PROXMOX_BACKUP_NOW_V189__'
+#!/usr/bin/env bash
+# proxmox-backup-jetzt (V189)
+# Startet sofort ein Backup (Host-Daten + Gäste) als Hintergrund-Dienst, zeigt
+# den Fortschritt live und beendet sich selbst, sobald das Backup fertig ist.
+#
+#   proxmox-backup-jetzt              alle Gäste
+#   proxmox-backup-jetzt 101 110      nur bestimmte Gäste
+#
+# Strg+C oder eine getrennte SSH-Verbindung beenden nur die Anzeige; das Backup
+# läuft weiter. Ein erneuter Aufruf zeigt ein laufendes Backup wieder an.
+set -Euo pipefail
+
+UNIT="proxmox-backup-jetzt"
+SELF="/usr/local/sbin/proxmox-backup-jetzt"
+HOST_BACKUP="/usr/local/sbin/proxmox-host-backup"
+
+# Interner Modus: läuft innerhalb des systemd-Dienstes.
+if [[ "${1:-}" == "--run" ]]; then
+    storage="$2"
+    shift 2
+    rc=0
+    echo "== Host-Backup"
+    if [[ -x "$HOST_BACKUP" ]]; then
+        "$HOST_BACKUP" "$storage" || rc=1
+    else
+        echo "[INFO] proxmox-host-backup nicht installiert; übersprungen."
+    fi
+    echo "== Gäste-Backup"
+    vzdump "$@" --storage "$storage" --mode snapshot --compress zstd || rc=1
+    exit "$rc"
+fi
+
+backup_job_storage() {
+    pvesh get /cluster/backup --output-format json 2>/dev/null | python3 -c '
+import json, sys
+try:
+    jobs = json.load(sys.stdin)
+except ValueError:
+    jobs = []
+for job in jobs:
+    if str(job.get("enabled", 1)) != "0" and job.get("storage"):
+        print(job["storage"])
+        break
+'
+}
+
+ids=()
+for arg in "$@"; do
+    case "$arg" in
+        -h|--help) sed -n '2,11p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+        *[!0-9]*|"") echo "Ungültige Gast-ID: $arg"; exit 2 ;;
+        *) ids+=("$arg") ;;
+    esac
+done
+
+if systemctl is-active --quiet "$UNIT"; then
+    echo "Es läuft bereits ein Backup; der Fortschritt wird angezeigt."
+    since="$(systemctl show -p ActiveEnterTimestamp --value "$UNIT")"
+else
+    storage="$(backup_job_storage || true)"
+    if [[ -z "$storage" ]]; then
+        echo "FEHLER: Kein aktiver Backup-Job eingerichtet (Rechenzentrum → Backup)."
+        exit 1
+    fi
+    if (( ${#ids[@]} )); then vz=("${ids[@]}"); else vz=(--all 1); fi
+    systemctl reset-failed "$UNIT" >/dev/null 2>&1 || true
+    since="$(date '+%Y-%m-%d %H:%M:%S')"
+    if ! systemd-run --quiet --unit="$UNIT" --description="Proxmox Backup jetzt" \
+        --property=Nice=10 "$SELF" --run "$storage" "${vz[@]}"; then
+        echo "FEHLER: Backup konnte nicht gestartet werden."
+        exit 1
+    fi
+    echo "Backup gestartet auf Speicher '$storage' ($([[ ${#ids[@]} -gt 0 ]] && echo "Gäste ${ids[*]}" || echo "alle Gäste"))."
+fi
+echo "Strg+C beendet nur die Anzeige – das Backup läuft weiter."
+echo
+
+# Nur die Ausgabe des Dienstes (stdout), ohne doppelte Syslog-Zeilen von vzdump.
+journalctl -u "$UNIT" _TRANSPORT=stdout -f -o cat --since "$since" &
+follow=$!
+stop_follow() { kill "$follow" 2>/dev/null || true; wait "$follow" 2>/dev/null || true; }
+trap 'stop_follow; echo; echo "Anzeige beendet. Das Backup läuft weiter; \"proxmox-backup-jetzt\" zeigt es wieder an."; exit 0' INT TERM HUP
+
+while systemctl is-active --quiet "$UNIT"; do
+    sleep 3
+done
+sleep 2
+stop_follow
+trap - INT TERM HUP
+
+log="$(journalctl -u "$UNIT" _TRANSPORT=stdout -o cat --since "$since" --no-pager 2>/dev/null || true)"
+ok=$(grep -oE 'Finished Backup of VM [0-9]+' <<<"$log" | sort -u | wc -l)
+failed=$(grep -oE 'Backup of VM [0-9]+ failed' <<<"$log" | sort -u | wc -l)
+
+echo
+echo "== Ergebnis"
+if grep -q '^\[OK\] Host-Backup' <<<"$log"; then
+    echo "✓ Host-Backup gespeichert"
+elif grep -q '^\[FEHLER\]' <<<"$log"; then
+    echo "! Host-Backup fehlgeschlagen"
+    failed=$((failed + 1))
+fi
+echo "✓ Gäste gesichert: $ok"
+if (( failed > 0 )) || ! grep -q 'Backup job finished successfully' <<<"$log"; then
+    echo "! Fehler: $failed – Details: journalctl -u $UNIT"
+    exit 1
+fi
+echo "Backup erfolgreich abgeschlossen."
+__PROXMOX_BACKUP_NOW_V189__
+                ;;
+        esac
+        if ! bash -n "$tmp" 2>/dev/null; then
+            rm -f -- "$tmp"
+            warn "${name}: Syntaxprüfung fehlgeschlagen; bestehende Version bleibt."
+            continue
+        fi
+        chmod 700 "$tmp"
+        chown root:root "$tmp"
+        mv -f -- "$tmp" "/usr/local/sbin/${name}"
+    done
+
+    local unit_dir=/etc/systemd/system
+    local service_text timer_text
+    service_text='[Unit]
+Description=Proxmox Host-Backup (Konfiguration, /home/Data, Passwortdateien)
+After=network-online.target remote-fs.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/proxmox-host-backup
+Nice=10
+IOSchedulingClass=idle
+TimeoutStartSec=2h
+'
+    timer_text='[Unit]
+Description=Proxmox Host-Backup täglich vor dem Gäste-Backup
+
+[Timer]
+OnCalendar=*-*-* 01:15:00
+Persistent=true
+
+[Install]
+WantedBy=timers.target
+'
+    if [[ "$(cat "$unit_dir/proxmox-host-backup.service" 2>/dev/null)" != "${service_text%$'\n'}" ]]; then
+        printf '%s' "$service_text" > "$unit_dir/proxmox-host-backup.service"; changed=1
+    fi
+    if [[ "$(cat "$unit_dir/proxmox-host-backup.timer" 2>/dev/null)" != "${timer_text%$'\n'}" ]]; then
+        printf '%s' "$timer_text" > "$unit_dir/proxmox-host-backup.timer"; changed=1
+    fi
+    if (( changed )); then
+        systemctl daemon-reload >/dev/null 2>&1 || true
+    fi
+    systemctl enable --now proxmox-host-backup.timer >/dev/null 2>&1 ||
+        warn "Host-Backup-Timer konnte nicht aktiviert werden."
+}
+
+install_backup_tools_v189
 # -----------------------------------------------------------------------------
 # Erweiterte Komponentenauswahl
 # -----------------------------------------------------------------------------
@@ -8737,7 +9034,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V188",
+    "installer_version": "V189",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),
@@ -9214,7 +9511,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V188 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER V189 · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"

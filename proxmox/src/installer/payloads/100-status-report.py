@@ -186,6 +186,28 @@ def report_guests(node):
         out(f"{vmid:<5} {kind:<4} {name[:22]:<22} {status:<9} {pct(mem_pct):>5} {disk_txt:>5}  {', '.join(hint)}")
 
 
+def report_host_backups(node, jobs):
+    """V189: Host-Backups (proxmox-host-backup) auf dem Speicher des Backup-Jobs."""
+    storage = next((j.get("storage") for j in (jobs or [])
+                    if str(j.get("enabled", 1)) != "0" and j.get("storage")), None)
+    if not storage:
+        return
+    info = pvesh(f"/storage/{storage}") or {}
+    base = info.get("path")
+    if not base:
+        return
+    files = sorted(pathlib.Path(base, "host-backup", node).glob(f"host-{node}-*.tar.zst"))
+    if not files:
+        out("Host-Backup: noch keines vorhanden (nächtlich 01:15 oder proxmox-backup-jetzt)")
+        note("Noch kein Host-Backup (/home/Data, Konfiguration) vorhanden")
+        return
+    newest = files[-1]
+    age = datetime.datetime.now() - datetime.datetime.fromtimestamp(newest.stat().st_mtime)
+    out(f"Host-Backup: {len(files)} vorhanden, neuestes {newest.name} ({gib(newest.stat().st_size)})")
+    if age.days >= BACKUP_MAX_AGE_DAYS:
+        warn(f"Letztes Host-Backup ist {age.days} Tage alt")
+
+
 def report_backups(node):
     section("Backups")
     jobs = pvesh("/cluster/backup")
@@ -199,13 +221,17 @@ def report_backups(node):
                 f"({'alle' if job.get('all') else job.get('vmid', '?')})")
         if not enabled:
             warn("Kein aktiver Backup-Job in Proxmox geplant")
+    report_host_backups(node, jobs)
     tasks = pvesh(f"/nodes/{node}/tasks", "--typefilter", "vzdump", "--limit", "5") or []
     if not tasks:
         out("Letzte Backups: keine vzdump-Läufe gefunden")
         return
     for task in tasks:
         start = datetime.datetime.fromtimestamp(task.get("starttime", 0))
-        out(f"  {start:%d.%m.%Y %H:%M}  {task.get('status', 'läuft')}  {task.get('id') or ''}".rstrip())
+        status = str(task.get("status", "läuft"))
+        if len(status) > 60:
+            status = status[:57] + "…"
+        out(f"  {start:%d.%m.%Y %H:%M}  {status}  {task.get('id') or ''}".rstrip())
     newest = max(tasks, key=lambda t: t.get("starttime", 0))
     age = datetime.datetime.now() - datetime.datetime.fromtimestamp(newest.get("starttime", 0))
     if newest.get("status") not in (None, "OK"):

@@ -4,7 +4,21 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V188 · 01.12.2026**
+**Installationskandidat: V189 · 01.12.2026**
+
+## V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
+
+- Neuer Befehl `proxmox-backup-jetzt [VMID …]`: startet sofort ein Backup (Host-Daten + alle oder gewählte Gäste) auf den Speicher des Backup-Jobs, zeigt den Fortschritt live und **beendet sich selbst**, sobald das Backup fertig ist, mit Zusammenfassung (Exit 1 bei Fehlern). Strg+C oder getrennte SSH-Verbindung beenden nur die Anzeige; ein erneuter Aufruf zeigt ein laufendes Backup wieder an statt ein zweites zu starten.
+- Neues Host-Backup `proxmox-host-backup` mit Timer täglich 01:15 (vor dem Gäste-Backup): sichert, was vzdump nicht erfasst – `/home/Data` (u. a. Uptime-Kuma-Daten als Bind-Mount, Setup-Profile, lokale CA), `/root/passwort`, `/etc/pve`, Netzwerk-/APT-/systemd-Konfiguration und `/usr/local/sbin` – als tar.zst unter `<Backup-Speicher>/host-backup/<host>/`; 14 neueste bleiben. Ohne Backup-Job wird nichts getan.
+- Statusbericht prüft das Alter des letzten Host-Backups und kürzt lange Fehlermeldungen in der Backup-Liste.
+
+```bash
+proxmox-backup-jetzt            # alles sofort sichern, Anzeige endet von selbst
+proxmox-backup-jetzt 101 110    # nur bestimmte Gäste
+proxmox-host-backup             # nur Host-Daten
+```
+
+Hinweis: Das Host-Backup enthält die Passwortdateien unverschlüsselt (Dateirechte 0600) und liegt auf dem NAS-Speicher des Backup-Jobs. Zugriff auf diese Freigabe entsprechend einschränken.
 
 ## V188 · Automatische Skalierung der Temperaturdiagramme
 
@@ -432,6 +446,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
+
+- `proxmox-backup-jetzt` beendet sich nach dem Backup selbst; nächtliches Host-Backup (u. a. Uptime-Kuma-Daten) um 01:15.
+
 ### V188 · Automatische Skalierung der Temperaturdiagramme
 
 - Temperaturdiagramme: Achse automatisch Min − 5 °C bis Max + 5 °C, Sensoren unter 10 °C ausgeblendet.
@@ -447,9 +465,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V185 · Modulare Quellen, ausgelagerte Skripte und PVE-UPS-Fixes
 
 - Quellen in Module aufgeteilt, eingebettete Skripte als eigene Dateien, zentrale VERSION, PVE-UPS-Statusfix.
-
-### V184 · Release-basiertes Self-Update und geprüfte Fremdskripte
-
-- Self-Update nur aus geprüften Releases ohne Downgrade, Fremdskripte erst nach Prüfung ausführen, Aufräumen.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

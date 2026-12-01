@@ -11,12 +11,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V188
+- Aktueller Installationskandidat: V189
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V189: `proxmox-backup-jetzt` (systemd-run-Dienst, Anzeige endet selbst, Strg+C nur Anzeige) und `proxmox-host-backup` + Timer 01:15 (`/home/Data`, `/root/passwort`, `/etc/pve` … nach `<Speicher>/host-backup/<host>/`, 14 behalten). Bind-Mounts wie Uptime Kuma (`/home/Data/uptime-kuma`) erfasst vzdump nicht – daher Host-Backup. Statusbericht prüft Host-Backup-Alter.
 
 V188: Temperaturdiagramme (cCpuGpu, cTemp) in `dashboard/branding-v154.js` automatisch skaliert (Min − 5 °C … Max + 5 °C), Sensoren < 10 °C ausgeblendet; Auslieferung über verwaltetes Dashboard-Update. Branding-Pin in `src/dashboard/250-branding.sh` für Neuinstallationen noch nachziehen.
 
