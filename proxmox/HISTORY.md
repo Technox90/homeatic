@@ -1,12 +1,18 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V187 · 01.12.2026**  
+> **Aktueller Stand: V188 · 01.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+01.12.2026 – V188 · Automatische Skalierung der Temperaturdiagramme
+--------------------------------------------------------
+- Dashboard-Diagramme „CPU / GPU Temperatur“ und „Temperaturen“ skalieren automatisch: niedrigster sichtbarer Wert − 5 °C bis höchster Wert + 5 °C (z. B. 25–50 °C → Achse 20–55 °C) statt fest 0–110 °C.
+- Sensoren, die im angezeigten Zeitraum nie mindestens 10 °C melden (z. B. nicht vorhandene GPU mit 0 °C), werden weder gezeichnet noch in der Legende gelistet. Einzelne Aussetzer unter 10 °C werden übersprungen. Farben der übrigen Sensoren bleiben gleich.
+- Auslieferung über `dashboard/branding-v154.js` und das verwaltete Dashboard-Update (`proxmox-managed-updates`, Option „Dashboard · verwaltete Oberfläche“). Test: `dashboard/tests/temp-scale.test.js`. `check-pins.py` überwacht zusätzlich den Branding-Pin für Neuinstallationen.
 
 01.12.2026 – V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
 --------------------------------------------------------
