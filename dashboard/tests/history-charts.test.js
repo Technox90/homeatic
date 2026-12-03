@@ -21,7 +21,8 @@ const window={devicePixelRatio:1,setInterval(){},addEventListener(){}};
 let calls=[];
 let draw=(id,series,opt)=>calls.push({id,series,opt});
 const console={error(...a){throw new Error(a.join(' '))},log:(...a)=>globalThis.console.log(...a)};
-const prefs=eval(block+'\n;(()=>historyPrefs)');
+const api=eval(block+'\n;({prefs:()=>historyPrefs,layoutDefaultV191,historyTicks})');
+const prefs=api.prefs;
 
 function run(id,series,opt={min:0,max:110,y:v=>v.toFixed(0)+'°'}){texts=[];draw(id,series,opt);
   const legend=texts.filter(t=>t.align==='left').map(t=>t.t);
@@ -74,4 +75,33 @@ prefs().autoscale=true;
 
 // Andere Diagramm-IDs laufen unverändert über die alte Zeichenroutine
 draw('cUnbekannt',[],{});assert.equal(calls.pop().id,'cUnbekannt');
-console.log('V190 Verlauf-Diagramme: Skalierung, keine Dopplung, Legenden, Beschriftung, Schalter OK');
+// V191: Gäste online – ganze Zahlen, 0 bis Gesamt + 1
+hist=[{ts:0,__guests_online:11,__guests_total:11},{ts:60,__guests_online:10,__guests_total:11}];
+r=run('cGuests',[{key:'__guests_online',label:'Online'},{key:'__guests_total',label:'Gesamt'}],{min:0});
+assert.deepEqual(r.legend,['Online','Gesamt']);
+assert.ok(r.values.every(Number.isInteger)&&Math.min(...r.values)===0&&Math.max(...r.values)<=12,'Gäste-Achse: '+r.values);
+
+// V191: Standard-Layout -> CPU neben CPU-Temperatur, Mainboard ausgeblendet; eigenes Layout bleibt
+const oldDefault={charts:['cpu-io','temperature','memory','power','network','disk-io','load','cpu-gpu-temp'],hidden:[]};
+const mapped=api.layoutDefaultV191(oldDefault);
+assert.deepEqual(mapped.charts.slice(0,2),['cpu-io','cpu-gpu-temp']);
+assert.ok(mapped.hidden.includes('chart:temperature'));
+const custom={charts:['load','cpu-io','temperature','memory','power','network','disk-io','cpu-gpu-temp'],hidden:[]};
+assert.equal(api.layoutDefaultV191(custom),custom,'eigenes Layout unverändert');
+const customHidden={charts:oldDefault.charts,hidden:['chart:power']};
+assert.equal(api.layoutDefaultV191(customHidden),customHidden,'eigene Ausblendungen unverändert');
+
+console.log('V190 Verlauf-Diagramme: Skalierung, keine Dopplung, Legenden, Beschriftung, Schalter OK; V191 Gäste-Diagramm und Standard-Layout OK');
+
+// V191: veraltete Messdaten – Hintergrund-Tab und Schonfrist nach Rückkehr
+{
+  const fn=src.match(/let resumeAtV191=Date\.now\(\);\nfunction metricsStaleV191\(now\)\{[\s\S]*?\n\}/)[0];
+  const make=(hidden)=>new Function('document','lastMetricsAt',fn.replace('let resumeAtV191=Date.now();','let resumeAtV191=0;')+';return metricsStaleV191;')({hidden},0);
+  assert.equal(make(false)(46000),true,'sichtbar: nach 45 s veraltet');
+  assert.equal(make(true)(90000),false,'Hintergrund: 90 s noch nicht veraltet');
+  assert.equal(make(true)(181000),true,'Hintergrund: nach 3 Minuten veraltet');
+  const resumed=new Function('document','lastMetricsAt',fn+';return metricsStaleV191;')({hidden:false},0);
+  assert.equal(resumed(Date.now()+5000),false,'kurz nach Rückkehr keine Meldung');
+  assert.ok(/new Worker\(/.test(src)&&/visibilitychange',resumeV191/.test(src),'Worker-Takt und Sofort-Aktualisierung vorhanden');
+  globalThis.console.log('V191 veraltete Messdaten: Hintergrund 3 min, Schonfrist 20 s, Worker-Takt OK');
+}

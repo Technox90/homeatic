@@ -1,12 +1,18 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V190 · 02.12.2026**  
+> **Aktueller Stand: V191 · 03.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+03.12.2026 – V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
+--------------------------------------------------------
+- Keine falsche Meldung „Messdaten veraltet“ mehr in inaktiven Tabs: Browser drosseln Zeitgeber in Hintergrund-Tabs (Chrome nach 5 Minuten auf 1x pro Minute). Ein Web-Worker gibt jetzt alle 15 s den Takt für die Aktualisierung vor, auch im Hintergrund; bei Rückkehr in den Tab wird sofort neu geladen. Als veraltet gelten Daten erst nach 45 s (sichtbarer Tab) bzw. 3 Minuten (Hintergrund), mit 20 s Schonfrist nach der Rückkehr.
+- Neue Standard-Anordnung im Verlauf: „CPU-Auslastung & I/O-Wartezeit“ und „CPU-, GPU- & SSD-Temperatur“ nebeneinander, „Mainboard-Temperaturen“ ausgeblendet (über den Layout-Editor wieder einblendbar). Ein selbst gespeichertes Layout bleibt unverändert.
+- Neues Diagramm „Gäste online“ am Ende: laufende VMs/LXC im Vergleich zu allen Gästen – zeigt, wann und wie lange ein Gast gestoppt oder ausgefallen war.
 
 02.12.2026 – V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
 --------------------------------------------------------

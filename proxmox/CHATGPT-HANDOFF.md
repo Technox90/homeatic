@@ -1,6 +1,6 @@
 # ChatGPT-Handoff · Proxmox
 
-Stand: 02.12.2026
+Stand: 03.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
 
@@ -11,12 +11,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V190
+- Aktueller Installationskandidat: V191
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V191: `branding-v154.js`: Web-Worker-Takt (15 s) + `visibilitychange`/`pageshow`/`resume` für Aktualisierung im Hintergrund; `metricsStaleV191` (45 s sichtbar, 180 s Hintergrund, 20 s Schonfrist). `layoutDefaultV191` ersetzt nur die alte Standard-Anordnung (CPU neben CPU-Temperatur, `chart:temperature` ausgeblendet); neues Canvas `cGuests` („Gäste online“) per `charts()`-Wrapper, immer letztes Diagramm (nicht Teil des Layout-Editors).
 
 V190: Verlauf-Diagramme in `dashboard/branding-v154.js` (Block „V190“, ersetzt V188): `HISTORY_CHARTS` mit Titel, Symbol, Erklärung, Legenden-Namen und Skalierungsart je Canvas-ID; eigene Zeichenroutine mit dynamischem linken Rand; Einstellungen „Verlauf-Diagramme“ (localStorage `proxmoxHistoryPrefs`: icons, autoscale). Test `dashboard/tests/history-charts.test.js`.
 
