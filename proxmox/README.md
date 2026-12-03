@@ -4,7 +4,13 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V190 · 02.12.2026**
+**Installationskandidat: V191 · 03.12.2026**
+
+## V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
+
+- Keine falsche Meldung „Messdaten veraltet“ mehr in inaktiven Tabs: Browser drosseln Zeitgeber in Hintergrund-Tabs (Chrome nach 5 Minuten auf 1x pro Minute). Ein Web-Worker gibt jetzt alle 15 s den Takt für die Aktualisierung vor, auch im Hintergrund; bei Rückkehr in den Tab wird sofort neu geladen. Als veraltet gelten Daten erst nach 45 s (sichtbarer Tab) bzw. 3 Minuten (Hintergrund), mit 20 s Schonfrist nach der Rückkehr.
+- Neue Standard-Anordnung im Verlauf: „CPU-Auslastung & I/O-Wartezeit“ und „CPU-, GPU- & SSD-Temperatur“ nebeneinander, „Mainboard-Temperaturen“ ausgeblendet (über den Layout-Editor wieder einblendbar). Ein selbst gespeichertes Layout bleibt unverändert.
+- Neues Diagramm „Gäste online“ am Ende: laufende VMs/LXC im Vergleich zu allen Gästen – zeigt, wann und wie lange ein Gast gestoppt oder ausgefallen war.
 
 ## V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
 
@@ -455,6 +461,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
+
+- Keine falschen „veraltet“-Meldungen im Hintergrund-Tab, CPU-Auslastung neben CPU-Temperatur, neues Diagramm „Gäste online“.
+
 ### V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
 
 - Verlauf: klare Titel/Legenden, Symbole mit Erklärung (abschaltbar), keine Dopplungen, Skalierung je Messgröße, Beschriftung nicht mehr abgeschnitten.
@@ -470,9 +480,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
 
 - `proxmox-status-report` mit Bewertung und `--check`, Diagnose-Logs je Typ auf 10 begrenzt.
-
-### V186 · Log-Begrenzung, Root-Disk-Prüfung und aktiver USV-Fix
-
-- Nur noch 10 APT-Logs/-Backups, Root-Disk-Warnung beim Start, Dashboard-Pin mit USV-Fix.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

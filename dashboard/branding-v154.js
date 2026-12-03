@@ -61,7 +61,8 @@ function decimalTransferRate(v){
    network:'M8 20V4 M4 8l4-4 4 4 M16 4v16 M12 16l4 4 4-4',
    disk:'M4 6c0-1.7 3.6-3 8-3s8 1.3 8 3-3.6 3-8 3-8-1.3-8-3z M4 6v12c0 1.7 3.6 3 8 3s8-1.3 8-3V6 M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3',
    load:'M4 18a8 8 0 1 1 16 0 M12 18l4-6 M12 6v1 M6.3 8.3l.7.7 M17.7 8.3l-.7.7',
-   temp:'M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z M12 10v6'
+   temp:'M14 14.8V4a2 2 0 1 0-4 0v10.8a4 4 0 1 0 4 0z M12 10v6',
+   guests:'M3 4h8v7H3z M13 4h8v7h-8z M3 13h8v7H3z M13 13h8v7h-8z'
  };
  const HISTORY_CHARTS={
    cCpu:{title:'CPU-Auslastung & I/O-Wartezeit',icon:'cpu',scale:'percent',
@@ -88,7 +89,10 @@ function decimalTransferRate(v){
      tip:'Durchschnittliche Zahl laufender oder wartender Prozesse über 1, 5 und 15 Minuten. Faustregel: Werte unter der Zahl der CPU-Kerne sind unkritisch.'},
    cCpuGpu:{title:'CPU-, GPU- & SSD-Temperatur',icon:'temp',scale:'temp',
      labels:{},
-     tip:'Temperatur von Prozessor, Grafikkarte und SSD/NVMe. Sensoren ohne Messwert (z. B. keine Grafikkarte) werden ausgeblendet.'}
+     tip:'Temperatur von Prozessor, Grafikkarte und SSD/NVMe. Sensoren ohne Messwert (z. B. keine Grafikkarte) werden ausgeblendet.'},
+   cGuests:{title:'Gäste online',icon:'guests',scale:'count',
+     labels:{},
+     tip:'Wie viele VMs und LXC-Container laufen, verglichen mit allen angelegten Gästen. Liegt „Online“ unter „Gesamt“, ist ein Gast gestoppt oder ausgefallen – so sieht man, wann und wie lange.'}
  };
  const TEMP_MIN_VALID=10, PAD=5;
  function historyVisible(id){const el=typeof document.getElementById==='function'?document.getElementById(id):null;return !!(el&&el.offsetParent!==null)}
@@ -100,13 +104,15 @@ function decimalTransferRate(v){
    else if(kind==='watts'){min=Math.max(0,Math.floor(lo-PAD));max=Math.ceil(hi+PAD)}
    else if(kind==='load'){min=0;max=Math.ceil((hi+0.5)*2)/2}
    else if(kind==='rate'){min=0;max=hi>0?hi*1.1:1}
+   else if(kind==='count'){min=0;max=Math.ceil(hi)+1}
    else return {min:opt.min??0,max:opt.max};
    if(!(max>min))max=min+1;
    return {min,max};
  }
- function historyTicks(min,max){
+ function historyTicks(min,max,integer){
    const raw=(max-min)/4, mag=Math.pow(10,Math.floor(Math.log10(raw)));
-   const step=[1,2,2.5,5,10].map(f=>f*mag).find(s=>s>=raw)||raw;
+   let step=(integer?[1,2,5,10]:[1,2,2.5,5,10]).map(f=>f*mag).find(s=>s>=raw)||raw;
+   if(integer)step=Math.max(1,Math.round(step));
    const ticks=[];
    for(let v=Math.ceil(min/step-1e-9)*step;v<=max+step*1e-9;v+=step)ticks.push(Number(v.toPrecision(12)));
    return ticks.length>=2?ticks:[min,max];
@@ -150,11 +156,11 @@ function decimalTransferRate(v){
      x.fillText('Keine Messquelle verfügbar',w/2,h/2);
      return true;
    }
-   const fmt=(meta.scale==='rate'&&typeof decimalTransferRate==='function')?decimalTransferRate:(opt.y||(v=>String(Math.round(v*100)/100)));
+   const fmt=(meta.scale==='rate'&&typeof decimalTransferRate==='function')?decimalTransferRate:meta.scale==='count'?(v=>String(Math.round(v))):(opt.y||(v=>String(Math.round(v*100)/100)));
    const {min,max}=historyScale(meta.scale,lo,hi,opt);
    const ymax=Number.isFinite(max)?max:(typeof niceMax==='function'?niceMax(hi*1.08):hi*1.1||1);
    const ymin=min;
-   const ticks=historyTicks(ymin,ymax);
+   const ticks=historyTicks(ymin,ymax,meta.scale==='count');
    x.font='11px system-ui';
    const labelWidth=Math.max(...ticks.map(t=>x.measureText(fmt(t)).width));
    const p={l:Math.max(40,Math.ceil(labelWidth)+14),r:12,t:20,b:28},iw=w-p.l-p.r,ih=h-p.t-p.b;
@@ -257,7 +263,65 @@ function decimalTransferRate(v){
    }
    anchor.before(panel);
  }
- function historyTick(){if(typeof document.getElementById!=='function')return;try{installHistoryStyle();applyHistoryTitles();installHistorySettings()}catch(e){console.error('Verlauf',e)}}
+ // V191: Standard-Anordnung – CPU-Auslastung und CPU-Temperatur nebeneinander,
+ // Mainboard-Temperaturen ausgeblendet, „Gäste online“ als letztes Diagramm.
+ // Gilt nur, solange kein eigenes Layout gespeichert ist (Layout-Editor bleibt maßgeblich).
+ const LAYOUT_OLD_DEFAULT_V191=['cpu-io','temperature','memory','power','network','disk-io','load','cpu-gpu-temp'];
+ const LAYOUT_NEW_DEFAULT_V191=['cpu-io','cpu-gpu-temp','memory','power','network','disk-io','load','temperature'];
+ function layoutDefaultV191(layout){
+   if(!layout||typeof layout!=='object'||!Array.isArray(layout.charts))return layout;
+   const hidden=Array.isArray(layout.hidden)?layout.hidden:[];
+   if(layout.charts.join()!==LAYOUT_OLD_DEFAULT_V191.join()||hidden.some(k=>String(k).startsWith('chart:')))return layout;
+   return {...layout,charts:[...LAYOUT_NEW_DEFAULT_V191],hidden:[...hidden,'chart:temperature']};
+ }
+ function ensureGuestChartV191(){
+   if(typeof document.querySelector!=='function')return null;
+   const host=document.querySelector('.charts');if(!host)return null;
+   let canvas=document.getElementById('cGuests');
+   if(!canvas){
+     const tile=document.createElement('div');tile.className='chart';tile.id='v191GuestChart';
+     const h=document.createElement('h3');h.textContent=HISTORY_CHARTS.cGuests.title;
+     canvas=document.createElement('canvas');canvas.id='cGuests';
+     tile.append(h,canvas);host.append(tile);
+   }
+   const tile=canvas.closest('.chart');
+   if(tile&&tile.parentElement===host&&host.lastElementChild!==tile)host.append(tile);
+   return canvas;
+ }
+ function drawGuestsV191(){
+   if(!ensureGuestChartV191()||typeof hist==='undefined'||!Array.isArray(hist))return;
+   const num=v=>(v===null||v===undefined||v==='')?NaN:Number(v);
+   for(const row of hist){
+     const on=num(row.vm_running)+num(row.ct_running),all=num(row.vm_total)+num(row.ct_total);
+     row.__guests_online=Number.isFinite(on)?on:null;
+     row.__guests_total=Number.isFinite(all)?all:null;
+   }
+   draw('cGuests',[{key:'__guests_online',label:'Online'},{key:'__guests_total',label:'Gesamt'}],{min:0});
+ }
+ let layoutWrappedV191=false,chartsWrappedV191=false;
+ function installLayoutV191(){
+   if(!chartsWrappedV191&&typeof charts==='function'){
+     const chartsBefore=charts;
+     charts=function(...args){
+       const result=chartsBefore.apply(this,args);
+       try{drawGuestsV191()}catch(e){console.error('Verlauf',e)}
+       return result;
+     };
+     chartsWrappedV191=true;
+   }
+   if(!layoutWrappedV191&&typeof applyDashboardLayoutV71==='function'){
+     const applyBefore=applyDashboardLayoutV71;
+     applyDashboardLayoutV71=function(layout,...args){
+       const result=applyBefore.call(this,layoutDefaultV191(layout),...args);
+       try{ensureGuestChartV191()}catch(e){}
+       return result;
+     };
+     layoutWrappedV191=true;
+     try{if(typeof dashboardLayoutV71!=='undefined'&&dashboardLayoutV71)applyDashboardLayoutV71(dashboardLayoutV71)}catch(e){}
+   }
+   ensureGuestChartV191();
+ }
+ function historyTick(){if(typeof document.getElementById!=='function')return;try{installLayoutV191();installHistoryStyle();applyHistoryTitles();installHistorySettings()}catch(e){console.error('Verlauf',e)}}
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',historyTick);else historyTick();
  window.setInterval(historyTick,2000);
  window.addEventListener('storage',e=>{if(e.key===historyPrefsKey){historyPrefs={...historyDefaults,...(readLocal(historyPrefsKey,{})||{})};document.querySelectorAll('[data-v190-pref]').forEach(i=>{i.checked=!!historyPrefs[i.dataset.v190Pref]});saveHistoryPrefs()}});
@@ -460,11 +524,20 @@ function renderPing(){
  line.textContent='Ping: '+name+' · '+(v174Valid(v)?Math.round(v)+' ms':v===null?'Timeout':'n/v');line.style.color=!warnPrefs.pingColors?vp.white:v===null?vp.red:v174Color(v,pingStops);
 }
 async function fetchPing(){try{const r=await fetch('/dashboard-ping-v174.json',{cache:'no-store'});if(!r.ok)throw Error();lastPing=await r.json()}catch{lastPing=null}v175Observer?.disconnect();try{renderPing();v176RenderSecurity();v177RenderStorage()}finally{v175Watch()}if(lastMetrics)evaluateWarnings(lastMetrics)}
+// V191: Browser drosseln Zeitgeber in Hintergrund-Tabs (Chrome nach 5 Minuten auf
+// 1x pro Minute) oder frieren den Tab ein. Daten gelten erst als veraltet, wenn sie
+// im sichtbaren Tab älter als 45 s bzw. im Hintergrund älter als 3 Minuten sind;
+// nach der Rückkehr in den Tab gibt es 20 s Zeit für die sofortige Aktualisierung.
+let resumeAtV191=Date.now();
+function metricsStaleV191(now){
+ const hidden=typeof document!=='undefined'&&document.hidden===true;
+ return now-lastMetricsAt>(hidden?180000:45000)&&now-resumeAtV191>20000;
+}
 function evaluateWarnings(d){
  const now=Date.now(),checks=[['CPU-Auslastung',d.cpu_percent,80,60],['RAM-Auslastung',d.ram_percent,90,60],['CPU-Temperatur',d.cpu_temp,76,10],['Board-Temperatur',d.board_temp,76,10],['SSD-Temperatur',d.drive_temp,70,10],['Systempartition',d.root_percent,80,30],['SSD-Belegung',v177Storage(lastPing)?.percent,80,30],['VM / LXC Speicher',v177Storage(lastPing)?.pool_percent,80,30],['Pi-hole-Blockrate',d.pihole_blocked_percent,60,30]];
  if([d.vm_running,d.vm_total,d.ct_running,d.ct_total].every(v174Valid))checks.push(['VM / LXC offline',d.vm_total+d.ct_total-d.vm_running-d.ct_running,1,30]);
  if(lastPing&&now-Date.parse(lastPing.checked)<35000&&lastPing.targets)checks.push(['Internet-Ping',Object.values(lastPing.targets).length===3&&Object.values(lastPing.targets).every(v=>v===null)?1:0,1,30]);
- if(now-lastMetricsAt>45000){checks.length=0;checks.push(['Messdaten veraltet',1,1,0])}
+ if(metricsStaleV191(now)){checks.length=0;checks.push(['Messdaten veraltet',1,1,0])}
  for(const [name,v,limit,delay] of checks){const bad=v174Valid(v)&&v>=limit;let w=activeWarnings.get(name);if(!bad){if(w?.confirmed){warningHistory.unshift({name,at:new Date().toISOString(),event:'Behoben'});saveLocal('dashboard.warningHistoryV174',warningHistory=warningHistory.slice(0,50))}activeWarnings.delete(name);continue}if(!w){w={since:now,confirmed:false,heard:false};activeWarnings.set(name,w)}if(!w.confirmed&&now-w.since>=delay*1000){w.confirmed=true;warningHistory.unshift({name,at:new Date().toISOString(),event:'Aktiv'});saveLocal('dashboard.warningHistoryV174',warningHistory=warningHistory.slice(0,50))}}
  const confirmed=[...activeWarnings].filter(([n,w])=>w.confirmed);renderSystemStatus(confirmed);if(confirmed.some(([n,w])=>!w.heard)&&!isSnoozed()&&warnPrefs.sound&&playAlarm())confirmed.forEach(([n,w])=>w.heard=true);
 }
@@ -540,6 +613,30 @@ if(typeof getJSON==='function'){
 if(typeof current==='function'){
  const originalCurrent=current;
  current=async function(...args){try{return await originalCurrent.apply(this,args)}finally{if(lastMetrics&&Date.now()-lastMetricsAt<45000)renderMetrics(lastMetrics)}};
+}
+// V191: Messdaten auch im Hintergrund-Tab aktuell halten. Ein Web-Worker gibt alle
+// 15 s den Takt vor (Worker-Zeitgeber werden nicht wie Tab-Zeitgeber gedrosselt);
+// bei Rückkehr in den Tab wird sofort neu geladen.
+let refreshWorkerV191=null,refreshTicksV191=0;
+function refreshNowV191(withHistory){
+ try{if(typeof current==='function')Promise.resolve(current()).catch(()=>{})}catch{}
+ if(withHistory){try{if(typeof history==='function')Promise.resolve(history()).catch(()=>{})}catch{}}
+}
+function startRefreshWorkerV191(){
+ if(refreshWorkerV191||typeof Worker!=='function'||typeof Blob!=='function'||typeof URL==='undefined')return;
+ try{
+  const url=URL.createObjectURL(new Blob(['setInterval(function(){postMessage(1)},15000);'],{type:'text/javascript'}));
+  refreshWorkerV191=new Worker(url);
+  refreshWorkerV191.onmessage=()=>{if(!document.hidden)return;refreshTicksV191++;refreshNowV191(refreshTicksV191%4===0)};
+  refreshWorkerV191.onerror=()=>{try{refreshWorkerV191.terminate()}catch{}refreshWorkerV191=null};
+ }catch{refreshWorkerV191=null}
+}
+function resumeV191(){if(document.hidden)return;resumeAtV191=Date.now();refreshNowV191(true)}
+if(typeof document!=='undefined'&&typeof document.addEventListener==='function'){
+ document.addEventListener('visibilitychange',resumeV191);
+ document.addEventListener('resume',()=>{resumeAtV191=Date.now();refreshNowV191(true)});
+ window.addEventListener('pageshow',resumeV191);
+ startRefreshWorkerV191();
 }
 function installTabSettings(){
   if(document.getElementById('browserTabSettings'))return;
