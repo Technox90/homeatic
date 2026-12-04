@@ -4,7 +4,12 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V192 · 04.12.2026**
+**Installationskandidat: V193 · 04.12.2026**
+
+## V193 · Ping-Ziele untereinander mit Verlaufsgraph
+
+- Netzwerk-Karte: Google, Quad9 und Cloudflare stehen untereinander statt abwechselnd, jeweils mit aktuellem Wert (Ampelfarbe) und einem automatisch skalierten Verlaufsgraphen der letzten 30 Minuten; Timeouts als rote Markierung. Beim Überfahren: Ø, Min, Max und Anzahl Timeouts.
+- Der Dashboard-Ping-Dienst (`proxmox-dashboard-ping`) liefert dafür zusätzlich einen 30-Minuten-Verlauf (alle 10 s) und übernimmt ihn nach Neustart/Update. Ohne Verlauf vom Server schreibt das Dashboard ihn im Browser mit. Auslieferung über das verwaltete Dashboard-Update; Test `proxmox/tests/test-ping-history.py`.
 
 ## V192 · Netzwerk-Karte: Download und Upload gleich groß
 
@@ -465,6 +470,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V193 · Ping-Ziele untereinander mit Verlaufsgraph
+
+- Netzwerk-Karte: drei Ping-Ziele untereinander mit 30-Minuten-Verlaufsgraph.
+
 ### V192 · Netzwerk-Karte: Download und Upload gleich groß
 
 - Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
@@ -480,9 +489,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
 
 - `proxmox-backup-jetzt` beendet sich nach dem Backup selbst; nächtliches Host-Backup (u. a. Uptime-Kuma-Daten) um 01:15.
-
-### V188 · Automatische Skalierung der Temperaturdiagramme
-
-- Temperaturdiagramme: Achse automatisch Min − 5 °C bis Max + 5 °C, Sensoren unter 10 °C ausgeblendet.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

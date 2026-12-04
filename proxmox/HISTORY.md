@@ -1,12 +1,17 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V192 · 04.12.2026**  
+> **Aktueller Stand: V193 · 04.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+04.12.2026 – V193 · Ping-Ziele untereinander mit Verlaufsgraph
+--------------------------------------------------------
+- Netzwerk-Karte: Google, Quad9 und Cloudflare stehen untereinander statt abwechselnd, jeweils mit aktuellem Wert (Ampelfarbe) und einem automatisch skalierten Verlaufsgraphen der letzten 30 Minuten; Timeouts als rote Markierung. Beim Überfahren: Ø, Min, Max und Anzahl Timeouts.
+- Der Dashboard-Ping-Dienst (`proxmox-dashboard-ping`) liefert dafür zusätzlich einen 30-Minuten-Verlauf (alle 10 s) und übernimmt ihn nach Neustart/Update. Ohne Verlauf vom Server schreibt das Dashboard ihn im Browser mit. Auslieferung über das verwaltete Dashboard-Update; Test `proxmox/tests/test-ping-history.py`.
 
 04.12.2026 – V192 · Netzwerk-Karte: Download und Upload gleich groß
 --------------------------------------------------------

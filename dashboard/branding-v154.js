@@ -528,15 +528,67 @@ function renderNetPairV192(d){
  }));
  v174Sub('netSub');
 }
+// V193: Alle Ping-Ziele untereinander, je mit aktuellem Wert und automatisch
+// skaliertem Verlaufsgraphen (30 Minuten). Verlauf kommt vom Server (ping JSON
+// "history"); fehlt er (ältere Ping-Dienste), wird er im Browser mitgeschrieben.
+const PING_NAMES_V193=['Google','Quad9','Cloudflare'];
+const pingLocalV193={ts:[],Google:[],Quad9:[],Cloudflare:[]};let pingLastCheckedV193='';
+function pingRecordV193(){
+ if(!lastPing||!lastPing.checked||lastPing.checked===pingLastCheckedV193)return;
+ pingLastCheckedV193=lastPing.checked;
+ const t=Math.round(Date.parse(lastPing.checked)/1000);if(!Number.isFinite(t))return;
+ pingLocalV193.ts.push(t);PING_NAMES_V193.forEach(n=>pingLocalV193[n].push(v174Valid(lastPing.targets?.[n])?lastPing.targets[n]:null));
+ while(pingLocalV193.ts.length&&pingLocalV193.ts[0]<t-1800){pingLocalV193.ts.shift();PING_NAMES_V193.forEach(n=>pingLocalV193[n].shift())}
+}
+function pingHistoryV193(){const h=lastPing&&lastPing.history;return h&&Array.isArray(h.ts)&&h.ts.length>1?h:pingLocalV193}
+function pingSparkV193(canvas,ts,values,color){
+ const r=canvas.getBoundingClientRect(),dpr=Math.max(1,window.devicePixelRatio||1),w=Math.max(10,r.width),h=Math.max(10,r.height);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
+ const x=canvas.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,w,h);
+ const pts=values.map((v,i)=>[ts[i],v]).filter(([t])=>Number.isFinite(t));
+ const ok=pts.filter(([,v])=>v174Valid(v)).map(([,v])=>v);
+ if(pts.length<2||!ok.length)return null;
+ const lo=Math.min(...ok),hi=Math.max(...ok),pad=Math.max(1,(hi-lo)*0.15),min=Math.max(0,lo-pad),max=hi+pad;
+ const t0=pts[0][0],span=Math.max(1,pts[pts.length-1][0]-t0);
+ const X=t=>1+(t-t0)/span*(w-2),Y=v=>h-2-(v-min)/(max-min||1)*(h-4);
+ x.strokeStyle='rgba(146,164,188,.18)';x.lineWidth=1;x.beginPath();x.moveTo(0,h-.5);x.lineTo(w,h-.5);x.stroke();
+ x.strokeStyle=color;x.lineWidth=1.6;x.lineJoin='round';x.beginPath();let on=false;
+ for(const [t,v] of pts){if(!v174Valid(v)){on=false;continue}const px=X(t),py=Y(v);on?x.lineTo(px,py):x.moveTo(px,py);on=true}
+ x.stroke();
+ x.fillStyle=vp.red;for(const [t,v] of pts)if(v===null)x.fillRect(X(t)-1,h-4,2,4);
+ const avg=ok.reduce((a,b)=>a+b,0)/ok.length,lost=pts.length-ok.length;
+ return {avg,lo,hi,lost,minutes:Math.round(span/60)};
+}
 function renderPing(){
  const e=document.getElementById('netSub');if(!e)return;
- let line=document.getElementById('v174Ping');if(!line){line=v174Line('');line.id='v174Ping';e.append(line)}
- if(!warnPrefs.ping){line.hidden=true;return}line.hidden=false;
- const providers=Array.isArray(warnPrefs.providers)?warnPrefs.providers.filter(x=>['Google','Quad9','Cloudflare'].includes(x)):warnDefaults.providers;
- if(!providers.length){line.textContent='Ping: keine Ziele';return}
- const now=Date.now();if(now-pingRotated>=(Number(warnPrefs.pingInterval)||15)*1000){pingIndex=(pingIndex+1)%providers.length;pingRotated=now}
- const name=providers[pingIndex%providers.length],fresh=lastPing&&now-Date.parse(lastPing.checked)<35000,v=fresh?lastPing.targets?.[name]:undefined;
- line.textContent='Ping: '+name+' · '+(v174Valid(v)?Math.round(v)+' ms':v===null?'Timeout':'n/v');line.style.color=!warnPrefs.pingColors?vp.white:v===null?vp.red:v174Color(v,pingStops);
+ pingRecordV193();
+ let box=document.getElementById('v174Ping');
+ if(box&&!box.classList.contains('v193Ping')){box.remove();box=null}
+ if(!box){box=document.createElement('div');box.id='v174Ping';box.className='v193Ping';e.append(box)}
+ else if(box.parentElement!==e)e.append(box);
+ if(!warnPrefs.ping){box.hidden=true;return}box.hidden=false;
+ const providers=Array.isArray(warnPrefs.providers)?warnPrefs.providers.filter(x=>PING_NAMES_V193.includes(x)):warnDefaults.providers;
+ if(!providers.length){box.replaceChildren(v174Line('Ping: keine Ziele'));return}
+ const now=Date.now(),fresh=lastPing&&now-Date.parse(lastPing.checked)<35000,hist=pingHistoryV193();
+ const key=providers.join();
+ if(box.dataset.v193!==key){
+  box.dataset.v193=key;
+  box.replaceChildren(...providers.map(name=>{
+   const row=document.createElement('div');row.className='v193PingRow';row.dataset.ping=name;
+   const n=document.createElement('span');n.className='v193PingName';n.textContent=name;
+   const v=document.createElement('span');v.className='v193PingValue';
+   const c=document.createElement('canvas');c.className='v193PingSpark';c.setAttribute('aria-hidden','true');
+   row.append(n,v,c);return row;
+  }));
+ }
+ for(const row of box.querySelectorAll('.v193PingRow')){
+  const name=row.dataset.ping,v=fresh?lastPing.targets?.[name]:undefined;
+  const color=!warnPrefs.pingColors?vp.white:v===null?vp.red:v174Valid(v)?v174Color(v,pingStops):'#92a4bc';
+  const valueEl=row.querySelector('.v193PingValue');
+  valueEl.textContent=v174Valid(v)?Math.round(v)+' ms':v===null?'Timeout':'n/v';valueEl.style.color=color;
+  const stats=pingSparkV193(row.querySelector('canvas'),hist.ts||[],hist[name]||[],v174Valid(v)?color:'#60A5FA');
+  row.title=stats?`${name}: Ø ${Math.round(stats.avg)} ms · min ${Math.round(stats.lo)} · max ${Math.round(stats.hi)} ms · letzte ${stats.minutes} Min.`+(stats.lost?` · ${stats.lost}× Timeout`:''):`${name}: noch kein Verlauf`;
+ }
 }
 async function fetchPing(){try{const r=await fetch('/dashboard-ping-v174.json',{cache:'no-store'});if(!r.ok)throw Error();lastPing=await r.json()}catch{lastPing=null}v175Observer?.disconnect();try{renderPing();v176RenderSecurity();v177RenderStorage()}finally{v175Watch()}if(lastMetrics)evaluateWarnings(lastMetrics)}
 // V191: Browser drosseln Zeitgeber in Hintergrund-Tabs (Chrome nach 5 Minuten auf
