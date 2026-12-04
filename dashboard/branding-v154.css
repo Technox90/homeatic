@@ -248,3 +248,9 @@ body.dashboardToolbarFixed .top .brand h1{text-align:center!important;overflow-w
 #net.v192NetPair.v192NetLong .v192NetRate{font-size:19px}
 #net.v192NetPair .v175Bar{margin-top:4px}
 @media(max-width:700px){#net.v192NetPair .v192NetRate{font-size:20px}#net.v192NetPair.v192NetLong .v192NetRate{font-size:17px}}
+/* V193: Ping-Ziele untereinander mit Verlaufsgraph */
+#netSub .v193Ping{display:grid;gap:4px;margin-top:8px}
+#netSub .v193PingRow{display:grid;grid-template-columns:78px 58px 1fr;align-items:center;gap:8px;font-size:12px;line-height:1.2}
+#netSub .v193PingName{color:var(--muted,#92a4bc)}
+#netSub .v193PingValue{font-weight:650;text-align:right;white-space:nowrap}
+#netSub .v193PingSpark{width:100%;height:20px;display:block;min-width:0}

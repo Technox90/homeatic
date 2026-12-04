@@ -1,9 +1,36 @@
 #!/usr/bin/env python3
-import concurrent.futures, datetime, json, os, re, subprocess, tempfile, time
+import collections, concurrent.futures, datetime, json, os, re, subprocess, tempfile, time
 from decimal import Decimal
 from pathlib import Path
 targets={"Google":"8.8.8.8","Quad9":"9.9.9.9","Cloudflare":"1.1.1.1"}
 out=Path("/opt/dashboard/static/dashboard-ping-v174.json")
+# V193: Verlauf der letzten 30 Minuten (alle 10 s) für die Ping-Graphen im Dashboard.
+HISTORY_SECONDS=1800
+history=collections.deque(maxlen=HISTORY_SECONDS//10+6)
+
+def load_history():
+    """Verlauf aus der letzten Ausgabe übernehmen (z. B. nach Neustart/Update)."""
+    try:
+        data=json.loads(out.read_text())
+        h=data.get("history") or {}
+        ts=h.get("ts") or []
+        now=time.time()
+        for i,t in enumerate(ts):
+            if isinstance(t,(int,float)) and 0<=now-t<=HISTORY_SECONDS:
+                row={}
+                for name in targets:
+                    values=h.get(name) or []
+                    v=values[i] if i<len(values) else None
+                    row[name]=float(v) if isinstance(v,(int,float)) else None
+                history.append((int(t),row))
+    except (OSError,ValueError,TypeError,AttributeError):
+        pass
+
+def history_payload():
+    cutoff=time.time()-HISTORY_SECONDS
+    while history and history[0][0]<cutoff:
+        history.popleft()
+    return {"ts":[t for t,_ in history],**{name:[row.get(name) for _,row in history] for name in targets}}
 def ping(ip):
     try:
         p=subprocess.run(["ping","-n","-c","1","-W","2",ip],capture_output=True,text=True,timeout=4,env={**os.environ,"LC_ALL":"C"})
@@ -107,11 +134,13 @@ def storage_sample():
         return None
 
 def main():
+    load_history()
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
         storage=None; storage_checked=None; next_storage=0
         while True:
             start=time.monotonic()
             values=dict(zip(targets,pool.map(ping,targets.values())))
+            history.append((int(time.time()),{k:(round(v,1) if isinstance(v,float) else None) for k,v in values.items()}))
             security=protection()
             if start>=next_storage:
                 storage=storage_sample()
@@ -120,7 +149,7 @@ def main():
             if out.parent.is_dir():
                 fd,name=tempfile.mkstemp(dir=out.parent,prefix=".ping-")
                 try:
-                    with os.fdopen(fd,"w") as fp:json.dump({"checked":datetime.datetime.now(datetime.timezone.utc).isoformat(),"targets":values,"security":security,"timezone":host_timezone(),"storage":storage,"storage_checked":storage_checked},fp)
+                    with os.fdopen(fd,"w") as fp:json.dump({"checked":datetime.datetime.now(datetime.timezone.utc).isoformat(),"targets":values,"security":security,"timezone":host_timezone(),"storage":storage,"storage_checked":storage_checked,"history":history_payload()},fp)
                     os.chmod(name,0o644);os.replace(name,out)
                 finally:
                     if os.path.exists(name):os.unlink(name)
