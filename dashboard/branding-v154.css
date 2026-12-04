@@ -240,3 +240,11 @@ body.dashboardToolbarFixed .top .brand h1{text-align:center!important;overflow-w
 /* V179: no redundant compute heading, even when shared label rules use !important. */
 .v177Compute .label{display:none!important}
 .v179MetricLabel{display:inline-flex;align-items:center;gap:4px}
+/* V192: Netzwerk-Karte – Download und Upload gleich groß nebeneinander */
+#net.v192NetPair{display:grid;grid-template-columns:1fr 1fr;gap:14px;font-size:inherit}
+#net.v192NetPair .v192NetCell{display:flex;flex-direction:column;gap:3px;min-width:0}
+#net.v192NetPair .v192NetLabel{font-size:11px;font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--muted,#92a4bc)}
+#net.v192NetPair .v192NetRate{font-size:23px;font-weight:760;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#net.v192NetPair.v192NetLong .v192NetRate{font-size:19px}
+#net.v192NetPair .v175Bar{margin-top:4px}
+@media(max-width:700px){#net.v192NetPair .v192NetRate{font-size:20px}#net.v192NetPair.v192NetLong .v192NetRate{font-size:17px}}

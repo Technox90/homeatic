@@ -509,9 +509,24 @@ function renderMetrics(d){
  const valid=[d.vm_running,d.vm_total,d.ct_running,d.ct_total].every(v174Valid);
  if(valid){const a=d.vm_running+d.ct_running,total=d.vm_total+d.ct_total,vm=d.vm_running===d.vm_total,ct=d.ct_running===d.ct_total;const e=document.getElementById('guests');e.classList.remove('v174Guests');v175Set('guests',a+' Aktiv',a===total?vp.green:a===0?vp.red:vp.yellow);v174Sub('guestSub',v175Row('Virtuelle Maschinen',d.vm_running+'/'+d.vm_total,vm?vp.green:vp.red),v175Bar(v175Ratio(d.vm_running,d.vm_total),vp.green,vp.red),v175Row('LXC-Container',d.ct_running+'/'+d.ct_total,ct?vp.green:vp.red),v175Bar(v175Ratio(d.ct_running,d.ct_total),vp.green,vp.red));v174Frame(guests,a===total?0:a===0?2:1)}
  const pi=v174Card('piholeBlockedPct','Pi-hole','shield',v174Valid(d.pihole_queries_total)?'Daten verfügbar':'n/v'),pct=d.pihole_blocked_percent,pc=v174Color(pct,[[50,vp.white],[60,vp.red]]),number=v=>v174Valid(v)?v.toLocaleString('de-DE'):'n/v';v175Set('piholeBlockedPct',v175Percent(pct),pc);v174Sub('piholeBlockedSub',v175Bar(pct,pc),v175Row('Anfragen',number(d.pihole_queries_total)),v175Row('Blockiert',number(d.pihole_queries_blocked),pc),v175Row('Zugelassen',v174Valid(d.pihole_queries_total)&&v174Valid(d.pihole_queries_blocked)?number(Math.max(0,d.pihole_queries_total-d.pihole_queries_blocked)):'n/v',vp.green));v174Frame(pi,level(pct,60,60));
- v174Card('net','Netzwerk','net');v175Set('net','↓ '+v175NetRate(d.net_rx_bps),vp.white);v174Sub('netSub',v175Bar(v175Ratio(d.net_rx_bps,Number(warnPrefs.netDown)*125000),vp.green),v175Row('↑ Upload',v175NetRate(d.net_tx_bps),'#60A5FA'),v175Bar(v175Ratio(d.net_tx_bps,Number(warnPrefs.netUp)*125000),'#60A5FA'));renderPing();
+ v174Card('net','Netzwerk','net');renderNetPairV192(d);renderPing();
  v175PowerGraph(d);v175RenderUps();evaluateWarnings(d);
  }finally{v175Watch()}
+}
+// V192: Download und Upload gleich groß nebeneinander, je mit Beschriftung und Balken.
+function renderNetPairV192(d){
+ const e=document.getElementById('net');if(!e)return;
+ const cells=[['↓ Download',v175NetRate(d.net_rx_bps),vp.white,v175Ratio(d.net_rx_bps,Number(warnPrefs.netDown)*125000),vp.green],
+  ['↑ Upload',v175NetRate(d.net_tx_bps),'#60A5FA',v175Ratio(d.net_tx_bps,Number(warnPrefs.netUp)*125000),'#60A5FA']];
+ e.classList.add('v174Color','v192NetPair');e.style.color='';
+ e.classList.toggle('v192NetLong',cells.some(c=>c[1].length>11));
+ e.replaceChildren(...cells.map(([label,rate,color,ratio,barColor])=>{
+  const cell=document.createElement('div');cell.className='v192NetCell';
+  const l=document.createElement('span');l.className='v192NetLabel';l.textContent=label;
+  const v=document.createElement('span');v.className='v192NetRate';v.textContent=rate;v.style.color=color;
+  cell.append(l,v,v175Bar(ratio,barColor));return cell;
+ }));
+ v174Sub('netSub');
 }
 function renderPing(){
  const e=document.getElementById('netSub');if(!e)return;

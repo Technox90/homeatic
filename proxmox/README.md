@@ -4,7 +4,11 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V191 · 03.12.2026**
+**Installationskandidat: V192 · 04.12.2026**
+
+## V192 · Netzwerk-Karte: Download und Upload gleich groß
+
+- Dashboard-Karte „Netzwerk“: Download und Upload stehen gleich groß nebeneinander, jeweils mit Beschriftung und eigenem Auslastungsbalken (Download grün, Upload blau); lange Werte (z. B. in Mbit/s) werden etwas kleiner dargestellt, damit sie passen. Die Ping-Zeile bleibt darunter. Auslieferung über das verwaltete Dashboard-Update.
 
 ## V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
 
@@ -461,6 +465,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V192 · Netzwerk-Karte: Download und Upload gleich groß
+
+- Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
+
 ### V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
 
 - Keine falschen „veraltet“-Meldungen im Hintergrund-Tab, CPU-Auslastung neben CPU-Temperatur, neues Diagramm „Gäste online“.
@@ -476,9 +484,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V188 · Automatische Skalierung der Temperaturdiagramme
 
 - Temperaturdiagramme: Achse automatisch Min − 5 °C bis Max + 5 °C, Sensoren unter 10 °C ausgeblendet.
-
-### V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
-
-- `proxmox-status-report` mit Bewertung und `--check`, Diagnose-Logs je Typ auf 10 begrenzt.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

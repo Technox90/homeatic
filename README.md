@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V191 · Proxmox Master Installer · 03.12.2026**
+**Aktueller Stand: V192 · Proxmox Master Installer · 04.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -137,6 +137,10 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V192 · Netzwerk-Karte: Download und Upload gleich groß
+
+- Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
+
 ### V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
 
 - Keine falschen „veraltet“-Meldungen im Hintergrund-Tab, CPU-Auslastung neben CPU-Temperatur, neues Diagramm „Gäste online“.
@@ -152,9 +156,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V188 · Automatische Skalierung der Temperaturdiagramme
 
 - Temperaturdiagramme: Achse automatisch Min − 5 °C bis Max + 5 °C, Sensoren unter 10 °C ausgeblendet.
-
-### V187 · Statusbericht-Werkzeug und Begrenzung aller Diagnose-Logs
-
-- `proxmox-status-report` mit Bewertung und `--check`, Diagnose-Logs je Typ auf 10 begrenzt.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**

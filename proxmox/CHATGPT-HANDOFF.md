@@ -1,6 +1,6 @@
 # ChatGPT-Handoff · Proxmox
 
-Stand: 03.12.2026
+Stand: 04.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
 
@@ -11,12 +11,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V191
+- Aktueller Installationskandidat: V192
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V192: Netzwerk-Karte über `renderNetPairV192` (zwei gleich große Werte mit Balken, CSS `#net.v192NetPair`); `netSub` enthält nur noch die Ping-Zeile.
 
 V191: `branding-v154.js`: Web-Worker-Takt (15 s) + `visibilitychange`/`pageshow`/`resume` für Aktualisierung im Hintergrund; `metricsStaleV191` (45 s sichtbar, 180 s Hintergrund, 20 s Schonfrist). `layoutDefaultV191` ersetzt nur die alte Standard-Anordnung (CPU neben CPU-Temperatur, `chart:temperature` ausgeblendet); neues Canvas `cGuests` („Gäste online“) per `charts()`-Wrapper, immer letztes Diagramm (nicht Teil des Layout-Editors).
 
