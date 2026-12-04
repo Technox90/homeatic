@@ -1,12 +1,16 @@
 # Proxmox Installer · Versionshistorie
 
-> **Aktueller Stand: V191 · 03.12.2026**  
+> **Aktueller Stand: V192 · 04.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+04.12.2026 – V192 · Netzwerk-Karte: Download und Upload gleich groß
+--------------------------------------------------------
+- Dashboard-Karte „Netzwerk“: Download und Upload stehen gleich groß nebeneinander, jeweils mit Beschriftung und eigenem Auslastungsbalken (Download grün, Upload blau); lange Werte (z. B. in Mbit/s) werden etwas kleiner dargestellt, damit sie passen. Die Ping-Zeile bleibt darunter. Auslieferung über das verwaltete Dashboard-Update.
 
 03.12.2026 – V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
 --------------------------------------------------------
