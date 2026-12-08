@@ -6,11 +6,11 @@ Status: Arbeitsstand, kein Release, keine automatische Installation. Dieses Doku
 
 Bestehende Automationen raumweise konsolidieren; überlappende Schaltbefehle vermeiden, überflüssige Automationen entfernen, vorhandene Funktion erhalten. Keine Kameras als Bewegungsmelder. Medizinische Warnungen unabhängig von allgemeinen Lichtautomationen erhalten. Lokale Konfigurationssicherungen vor Änderungen erstellen; YAML und Home Assistant Core-Konfiguration prüfen. Änderungen erst nach ausdrücklicher Freigabe produktiv veröffentlichen.
 
-Stand: 34 ursprüngliche, 27 aktuell konfigurierte Automationen; acht von zwölf Arbeitsbereichen bearbeitet. Konfigurationsprüfung und Core-Neustart erfolgreich; nicht alle Abläufe praktisch getestet.
+Stand: 34 ursprüngliche, 28 aktuell konfigurierte Automationen, ein verbleibendes Skript statt drei; zehn von zwölf Arbeitsbereichen bearbeitet, Skriptbereinigung erfolgreich. Core-Konfigurationsprüfung nach der letzten Änderung erfolgreich. Letzter Neustart noch nicht bestätigt; praktische Tests und abschließende Konfliktprüfung offen.
 
 ## PC-Leistung: verbindlicher neuer Sollwert
 
-Beide PCs: aktiv bei >120 W; bestehende Inaktivitätsschwelle <60 W mit 30 Sekunden Bestätigung zunächst beibehalten. Zwischenbereich hält den zuletzt bestätigten Zustand; unbekannte/nicht numerische Messwerte nicht als ausgeschalteten PC interpretieren. Die bisherige zentrale Abschaltung enthält noch 100 W, daher die Schwelle bei deren Überarbeitung explizit auf >120 W aktualisieren. Keine automatische Abschaltung der PC-Steckdosen.
+Beide PCs: aktiv bei >120 W; bestehende Inaktivitätsschwelle <60 W mit 30 Sekunden Bestätigung zunächst beibehalten. Zwischenbereich hält den zuletzt bestätigten Zustand; unbekannte/nicht numerische Messwerte nicht als ausgeschalteten PC interpretieren. Die zentrale Abschaltung wurde auf >120 W aktualisiert; Aktivität muss dort 10 Sekunden bestätigt sein. Keine automatische Abschaltung der PC-Steckdosen.
 
 ## Bearbeitete Bereiche
 
@@ -45,19 +45,25 @@ Drei Automationen: Einsatzprüfung, Alarmbeleuchtung, Einsatzdurchsage. Startsch
 ### Infrastruktur
 Proxmox-Gastagent-Kommunikationsüberwachung mit systemd-Timer eingerichtet, ca. 60 s Intervall; separater, lokal begrenzter Reparaturweg; keine VM- oder Core-Neustarts durch Watchdog. Regelmäßige Prüfungen und Autostart-Konfiguration bestätigt. Vollständigen Ausfall und Verhalten nach HAOS-Neustart noch praktisch testen. Keine Zugangsdaten oder sicherheitsrelevanten lokalen Pfade in diesem öffentlichen Repository.
 
-## Aktueller Arbeitspunkt: Arbeitszimmer
+## Arbeitszimmer – installiert
 
-Vorhanden: Deckenlampe, Heizung, Aqara FP300 Präsenzsensor, Fensterkontakt, Türkontakt, PC-Steckdose mit Leistungsmessung. PC-Schreibtischbeleuchtung gehört zum Wohnzimmer, nicht zum Arbeitszimmer.
+Deckenlampe, Heizung, Aqara FP300 Präsenzsensor, Fenster- und Türkontakt, PC-Leistungsmessung. Keine automatische Einschaltung durch Präsenz. Erst nach erkanntem PC-Betrieb >120 W und anschließend <60 W für 30 Sekunden wird bei ausgeschalteter Lampe 50 % Warmweiß 2700 K aktiviert. Bereits eingeschaltete Lampe behält ihre Einstellungen. Nachlauf mindestens fünf Minuten und mindestens fünf Minuten ohne Präsenz; manuelles Ausschalten beendet Nachlauf, erneute Aktivität hebt ihn auf. GroupAlarm-Vorrang, kein Lichtstart allein durch Neustart. Aus zentraler Abschaltliste entfernt, Heizung unverändert. Praktischer PC-Zyklus noch nicht getestet. Stromverbrauch ist nur eine Näherung für den Betriebszustand.
 
-Anforderung: keine automatische Einschaltung durch Präsenz. Automatische Deckenbeleuchtung nur nach bestätigtem Herunterfahren des PCs als Licht zum Verlassen des Raums. Während PC-Nutzung manuell steuerbar. GroupAlarm hat Vorrang. Heizung bleibt Teil der bereits vorhandenen zentralen Heizungssteuerung. PC-Steckdose nie automatisch ausschalten. Vorgeschlagen, noch nicht installiert: 50 % bei 2700 K, nach fünf Minuten ohne Präsenz ausschalten, bei erneuter PC-Nutzung Abschaltung abbrechen. Leistungsschwellen siehe oben. Nachtabschaltungshelfer und bestehende direkte/dynamische Schaltziele prüfen.
+## Zentrale Nachtabschaltung – installiert
 
-## Nächste Schritte
+Bestehende Automations-ID und Dashboard-Helfer erhalten; 19 Schaltziele, drei Phasen sofort / nach 2 / nach 7 Minuten. Zeitfenster 21–05 Uhr, Scharfstellung durch mindestens einen PC >120 W für zehn Sekunden, Abschaltung nach beiden PCs <60 W für 30 Sekunden. Neustartschutz, Abbruch bei Alarm, ungültigen Leistungswerten, erneuter Leistung >=60 W oder Sperrmodus. Nach Abbruch neue Scharfstellung erforderlich. Keine PC-Steckdosenabschaltung. Raum muss mindestens 60 Sekunden frei sein; unbekannte Präsenz schützt ebenfalls. Geschützte Ziele überspringen, nicht als Schaltfehler melden; keine erzwungene spätere Abschaltung. Drei Schaltversuche, fünf Sekunden Kontrollzeit, Pushover bei verbleibenden Fehlern. Eigenständige Flur-, Küchen- und Arbeitszimmerbeleuchtung aus Abschaltliste entfernt, nicht registriertes Tablet-Ziel entfernt. Wandflagge zu Beginn nur bei freigegebenem Raumschutz einschalten. Badezimmer-Schutzmodus bleibt. Medizinische Warnsequenz unverändert, betroffene PC-Leuchten während laufender Warnung bei zentraler Abschaltung geschützt. Kaffee-Hold bei Nachtabschaltung nur wenn Maschine seit mindestens 330 Sekunden ausgeschaltet und Betriebszustand eindeutig; laufende Zubereitung schützen. Konfigurationsprüfung erfolgreich; Core-Neustart angestoßen; reale Sequenz und tatsächliche Schutzwirkung noch nicht getestet.
 
-1. Arbeitszimmer abschließen: PC-Zustandsmaschine und gewünschte Lichtparameter, Konflikte mit zentraler Nachtabschaltung.
-2. Zentrale Nachtabschaltung: beide PCs >120 W, Hysterese, Präsenzschutz, GroupAlarm-Vorrang, veraltete Schaltziele und Fehlerbehandlung.
-3. Alte Skripte und Helfer auf Referenzen prüfen, erst danach ungenutzte entfernen.
-4. Gesamte Konfliktprüfung: direkte, dynamische, Geräte- und Raumziele, Laufzeitentitäten, gegenseitige Verriegelungen und medizinische Warnung. Keine unbeabsichtigten automatischen Einschaltungen.
-5. Praktische Tests der bearbeiteten Abläufe; sichere Testdaten für Alarmierung, keine tatsächlichen Einsatzinformationen veröffentlichen.
+## Skripte und Helfer – teilweise bereinigt
+
+Zwei alte WLED-Skripte und deren nicht mehr referenzierter REST-Command entfernt. Allgemeines Benachrichtigungsskript und aktiver Kaffee-Shell-Command erhalten. Core-Konfigurationsprüfung nach Bereinigung erfolgreich. Lokale Dateisicherungen vorhanden. 24 Registry-Automationsentitäten ohne passende YAML-ID und ein nicht direkt referenzierter Helfer gefunden; bewusst nicht aus laufendem Speicher gelöscht. Sonnenuntergangs-Helfer weiter im Dashboard referenziert und erhalten.
+
+## Offene Arbeiten
+
+1. Laufzeitstatus nach letztem Core-Neustart bestätigen, insbesondere Startschutz und GroupAlarm.
+2. Alte Registry-Entitäten über unterstützte Oberfläche prüfen und gegebenenfalls löschen; dynamische, externe und Dashboard-Referenzen berücksichtigen. Keine direkte Manipulation der laufenden Registry.
+3. Konfliktprüfung einschließlich Geräte-/Raumzielen, dynamischen Zielen, medizinischer Warnung, Kaffee-WLED, Gruppensteuerung und manueller Bedienung. Insbesondere direkte PC-Abschaltautomation, alter Haustür-Auslöser, WLED-Wiederherstellung und Wechselwirkungen zwischen medizinischer Warnung und Alarmbeleuchtung prüfen.
+4. Praktische Tests aller bearbeiteten Abläufe, keine echte Alarmierung als spontanen Test auslösen. Schwellenwerte anhand realer PC-Leistung bestätigen. Konfigurationsprüfung ersetzt keinen Funktionstest.
+5. Neues lokales vollständiges Backup nach Abschluss; weiterhin kein produktiver Merge oder Release ohne Freigabe.
 
 ## Abgrenzung
 
