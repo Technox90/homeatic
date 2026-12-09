@@ -2,6 +2,19 @@
 
 Status: Arbeitsstand, kein Release, keine automatische Installation. Dieses Dokument enthält bewusst abstrahierte Konfigurationsdetails. Es ist kein vollständiges Backup der laufenden Home-Assistant-Instanz und keine direkt installierbare YAML-Datei. Private Gerätekennungen, Einsatzdaten, Zugangsdaten, Netzwerkadressen, persönliche Kalenderinhalte und personenbezogene Bezeichnungen bleiben lokal.
 
+## Stream Deck – dynamische PC-Leistungstachos (09.12.2026)
+
+Status: Installation und Anzeige beider PC-Tachos in der finalen Version vom Nutzer als funktionierend bestätigt.
+
+- Home Assistant Custom Icons v1.0.1 manuell aus dem Upstream-Release installiert; Core-Check und Core-Neustart erfolgreich. Lokale Symbolsammlung `local:` aktiviert. Zusätzliche Symbolsammlungen nicht erforderlich.
+- Vorhandenes Home-Assistant-Plugin für Stream Deck weiterverwendet, Aktion Entity (generic), Symbolquelle Home Assistant. Kein separates Plugin entwickelt.
+- Zwei Template-Sensoren übernehmen die jeweiligen PC-Leistungswerte in Watt, auf ganze Watt gerundet. Verfügbarkeit an numerischen Quellwert gekoppelt. Ursprüngliche Leistungssensoren und PC-Automationen unverändert.
+- Gemeinsame finale SVG-Symbolserie: `local:streamdeck-pc1200-0000` bis `local:streamdeck-pc1200-1200` in 10-W-Schritten (121 Symbole). Halbkreis mit weißem Zeiger und dunkler Kontur, Grün #43A047 von 0 bis 400 W, Orange #FFAA00 oberhalb 400 bis unter 900 W, Rot #E53935 ab 900 W. Maximaler Skalenwert 1200 W. Angezeigter numerischer Messwert bleibt vom begrenzten, gerundeten Zeigerwert unabhängig.
+- Beide PC-Sensoren verwenden dieselbe Symbolserie; Zeigerposition auf 0–1200 W begrenzt und auf nächste 10 W gerundet. Keine doppelte Symbolsammlung für den zweiten PC erforderlich.
+- Neue Symbolnamen zur Vermeidung alter Plugin-Cache-Einträge; vorherige Symbole vorerst als Rückfallmöglichkeit erhalten. Konfigurationssicherung und Core-Check mit Rückfall bei Fehler im Installationsblock vorgesehen. Nach Erzeugung Custom Icons neu laden, Browser aktualisieren und Template-Entitäten neu laden; kein weiterer Core-Neustart für die Skalenänderung erforderlich.
+- Der Nutzer bestätigte die finale Anzeige. Ein separater Messwert-/Grenzwerttest aller 121 Positionen und die Prüfung nach einem späteren Neustart wurden nicht dokumentiert.
+- Entwicklungsdokumentation, kein vollständiger Export der lokalen SVG-/YAML-Dateien und kein Release. Persönliche Sensorbezeichnungen und Netzwerkdaten verbleiben lokal.
+
 ## Badezimmer – Matter-Taster, Bademodus und Alexa (09.12.2026)
 
 Status: Matter-Taster eingebunden; zwei Event-Entitäten mit `multi_press_1`, `multi_press_2`, `long_press` und `long_release` durch Nutzerabfrage bestätigt. Die nachfolgenden Installationsblöcke wurden bereitgestellt; deren Ausführung, abschließender Core-Check, Neuladen und praktische Funktionstests sind noch nicht bestätigt.
