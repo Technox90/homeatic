@@ -2,6 +2,16 @@
 
 Status: Arbeitsstand, kein Release, keine automatische Installation. Dieses Dokument enthält bewusst abstrahierte Konfigurationsdetails. Es ist kein vollständiges Backup der laufenden Home-Assistant-Instanz und keine direkt installierbare YAML-Datei. Private Gerätekennungen, Einsatzdaten, Zugangsdaten, Netzwerkadressen, persönliche Kalenderinhalte und personenbezogene Bezeichnungen bleiben lokal.
 
+## Sammelreparatur – 09.12.2026, ab 18:09 MEZ
+
+- Vollständiges lokales Backup aus dem Abschlussdurchlauf bestätigt: 750100480 Bytes (715,35 MiB), zehn Add-ons, Core-Konfiguration einschließlich Datenbank. Backup unverschlüsselt; Zugriff schützen. Wiederherstellung nicht getestet. Sicherungszeitpunkt vor der Sammelreparatur.
+- Live-Referenzprüfung: 33 der 34 ausgewählten Entitäten fehlten, eine war verfügbar. Anschließend aktuelle Entitätsnamen und Raumzuordnungen ermittelt.
+- Sammelreparatur erfolgreich ausgeführt: 20 unterschiedliche Entitäts-IDs ersetzt, 71 Referenzen in `automations.yaml`, `configuration.yaml` und `templates.yaml` korrigiert. Lokale Dateisicherung vor Änderung, YAML-Prüfung und Core-Check erfolgreich. Neuladen der YAML-Konfiguration vom Nutzer bestätigt. Anzahl und IDs der 30 Automationen erhalten.
+- Korrekturen betreffen insbesondere Bad- und Arbeitszimmerbeleuchtung, Küchenunterbau, Wohnzimmer-Leuchtband, Stehlampen- und Vitrinensteckdosen, Bewegungsmelder in Ess- und Wohnzimmer, Heizungs- und Raumtemperaturreferenzen, Systemmonitor sowie Wetterentität. Die Zuordnung ersetzt alte Referenzen, beweist aber noch nicht die tatsächliche Funktion; insbesondere Leuchtband-Verfügbarkeit, kombinierte Temperaturberechnung, Sensorwerte und Schaltabläufe im Betrieb prüfen.
+- Vorhandene Schutz- und Prioritätslogik wurde nicht absichtlich umgebaut. Zusätzliche Warnbeleuchtung bleibt konfiguriert; die neuen WLED-Hauptentitäten waren bereits zuvor eingetragen. Eine alte RGB-Entität bleibt offen; kein vollständiger Funktionstest der Warnsequenz. Keine Änderungen an externen medizinischen Systemen durch diese Sammelreparatur dokumentiert.
+- Weiterhin offen: 13 der zuvor als fehlend identifizierten Entitäts-IDs wurden nicht durch diese Reparatur ersetzt; darunter Kalender, Kameras, RGB-Leuchte, Ventilatorsteckdose, Temperatur-/Batterieanzeigen und deaktivierte Medienentität. Keine automatische Registry-Bereinigung oder Änderung der WLED-Startparameter. Dashboard-Referenzen wurden nicht im Sammelbefehl bearbeitet. Neues vollständiges Backup nach Sammelreparatur und Laufzeittests noch nicht bestätigt.
+- Entwicklungsdokumentation, kein vollständiger Export der lokalen Konfiguration, kein produktiver Merge und kein Release. Private Entitätsnamen, Adressen, Gesundheitsdaten, Zugangsdaten und Rohprotokolle verbleiben lokal.
+
 ## Abschlussdiagnose – 09.12.2026, ca. 17:56 MEZ
 
 - Sicherheitsabschaltung V2 nach erfolgreichem Core-Check neu geladen; abschließender Core-Check ebenfalls erfolgreich. Laufzeitprüfungen der 60/65/70-Minuten-Sequenz und Nachtfilter bleiben offen.
