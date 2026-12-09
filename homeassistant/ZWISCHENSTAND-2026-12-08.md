@@ -2,6 +2,15 @@
 
 Status: Arbeitsstand, kein Release, keine automatische Installation. Dieses Dokument enthält bewusst abstrahierte Konfigurationsdetails. Es ist kein vollständiges Backup der laufenden Home-Assistant-Instanz und keine direkt installierbare YAML-Datei. Private Gerätekennungen, Einsatzdaten, Zugangsdaten, Netzwerkadressen, persönliche Kalenderinhalte und personenbezogene Bezeichnungen bleiben lokal.
 
+## Abschlussdiagnose – 09.12.2026, ca. 17:56 MEZ
+
+- Sicherheitsabschaltung V2 nach erfolgreichem Core-Check neu geladen; abschließender Core-Check ebenfalls erfolgreich. Laufzeitprüfungen der 60/65/70-Minuten-Sequenz und Nachtfilter bleiben offen.
+- 30 Automationen, 22 Sensorstatushelfer, 3773 registrierte Entitäten und 225 Geräte. Statische Prüfung von 16 Dateien einschließlich Dashboards: keine Treffer für die gezielt gesuchten Alt-Entitäten oder alte Controller-Adresse; keine fehlenden Gerätezuordnungen. 64 unregistrierte Referenzkandidaten (einschließlich Dienstnamen, dynamischer und YAML-basierter Entitäten), 24 alte Automationsregistry-Kandidaten, eine referenzierte deaktivierte Medienentität. Altes Bett-Versorgungsgerät ohne statische Treffer; keine automatische Löschung. Live-Status und semantische Zuordnung noch prüfen.
+- Alle sechs WLED-Controller erreichbar, UDP-Synchronisierung deaktiviert. Alle sechs mit Einschaltung beim Start konfiguriert; fünf verwenden ein Startpreset, das Einschalten anfordert. Neustart kann unerwünschte Beleuchtung verursachen. Zeitgleiche Schaltvorgänge mehrerer Controller auch im Recorder sichtbar; Ursprung nicht abschließend belegt. Startparameter noch unverändert.
+- Protokoll zeigt wiederkehrende Warnungen bei Amazon-Gerätekommunikation und zwei Anker-Solix-API-Timeouts. Keine pauschale Deaktivierung dieser Integrationen.
+- Gastagent zum Prüfzeitpunkt erreichbar. Vollständiger lokaler Backup-Auftrag angenommen, Existenz und Wiederherstellbarkeit des fertigen Backups noch separat prüfen. Keine VM-/Core-Neustarts beim Abschlussdurchlauf.
+- Keine produktive Veröffentlichung, kein Merge, keine Rohprotokolle, privaten Kennungen oder Zugangsdaten veröffentlicht.
+
 ## Aktueller Stand – 09.12.2026, 17:52 MEZ
 
 Dieser Nachtrag aktualisiert die weiter unten historisch dokumentierten offenen Punkte. Es handelt sich weiterhin um einen Entwicklungsstand, nicht um eine Freigabe.
