@@ -2,6 +2,25 @@
 
 Status: Arbeitsstand, kein Release, keine automatische Installation. Dieses Dokument enthält bewusst abstrahierte Konfigurationsdetails. Es ist kein vollständiges Backup der laufenden Home-Assistant-Instanz und keine direkt installierbare YAML-Datei. Private Gerätekennungen, Einsatzdaten, Zugangsdaten, Netzwerkadressen, persönliche Kalenderinhalte und personenbezogene Bezeichnungen bleiben lokal.
 
+## Badezimmer – Matter-Taster, Bademodus und Alexa (09.12.2026)
+
+Status: Matter-Taster eingebunden; zwei Event-Entitäten mit `multi_press_1`, `multi_press_2`, `long_press` und `long_release` durch Nutzerabfrage bestätigt. Die nachfolgenden Installationsblöcke wurden bereitgestellt; deren Ausführung, abschließender Core-Check, Neuladen und praktische Funktionstests sind noch nicht bestätigt.
+
+### Bedienung und Lichtschutz
+
+- Obere Taste kurz: Deckenlicht und Spiegelschrank gemeinsam ein-/ausschalten. Ist mindestens eine Leuchte an, werden beide ausgeschaltet.
+- Obere Taste lang: nur Deckenlicht dimmen, Richtung bei erneutem Halten wechseln, an den Endpunkten umkehren. 5–100 %, Schritte von 5 %, 350 ms Intervall, 200 ms Übergang; Loslassen beendet den Dimmvorgang. Maximal 30 Schritte als Begrenzung bei verlorenem Loslassereignis. Doppelklick unbelegt.
+- Untere Taste kurz: Bademodus umschalten. Zusätzlich virtuelle Schalterfreigabe für Alexa vorgesehen; Erkennung per Sprachbefehl bisher nicht bestätigt. Lokale Tasterbedienung unabhängig von der Sprachsteuerung.
+- Aktiver Bademodus schützt Deckenlicht und Spiegel in zentraler Nachtabschaltung und Sicherheitsabschaltung; kein Zeitlimit. Spiegelschrank bei Aktivierung ausschalten, Deckenlicht bleibt an. Manuelle Farb- und Helligkeitsänderungen bleiben möglich. Schutz durch Einbindung des Helfers in die bestehenden Schutzlisten; Live-Schutzprüfung noch erforderlich.
+- Automatischer Reset, sobald beide Leuchten eindeutig aus sind; unbekannte/nicht verfügbare Zustände nicht als aus interpretieren. Beim automatischen Reset kein erneutes Einschalten für Lichtbestätigung. Während GroupAlarm keine Reset-/Bestätigungsaktion; Alarmvorrang erhalten. Wiederaufnahme nach Ende einer Alarmsequenz und Neustart-Sonderfälle noch prüfen.
+
+### Optische und akustische Bestätigung
+
+- Aktivierung: zweimal Blau; manuelle Deaktivierung: zweimal Rot. Je 600 ms Farbimpuls bei 50 % Helligkeit, 400 ms Pause. Temporäre Szene zur Wiederherstellung vorheriger Farbe und Helligkeit; keine absichtliche Lichtaktivierung bei ausgeschalteter Deckenleuchte. Verhalten bei konkurrierender manueller Bedienung, schnellen Wechseln und Alarmstart praktisch prüfen.
+- Separate Alexa-Sprachautomation für beide Zustandswechsel, auch für den automatischen Reset nach Ausschalten beider Leuchten. Texte: „Bademodus ist aktiv.“ und „Bademodus ist inaktiv.“ Lautstärke 20 % (Stufe 2), 800 ms Verzögerung nach Lautstärkeänderung, normale Sprachausgabe ohne zusätzlichen Ansageton vorgesehen. Lautstärke bleibt anschließend bei 20 %. Keine Ansage bei aktivem GroupAlarm. Ziel ist der aktuelle Badezimmerlautsprecher; passende aktive Speak-Entität über dessen Registry-Gerätezuordnung ermitteln. Kein Versand an eine Lautsprechergruppe. Verfügbarkeit, korrekte Zuordnung, tatsächliche Lautstärke und Ansagetyp noch praktisch bestätigen.
+- Beschriftung für den Brother PT-P750W: schwarze leuchtende Glühlampe mit Strahlen für obere Taste, Badewannen-Piktogramm für untere Taste, PNG mit transparentem Hintergrund.
+- Erwarteter Stand nach allen vorgesehenen Erweiterungen: 34 Automationen, zwei zusätzliche Bademodus-/Dimmrichtungshelfer. Kein bestätigter Ist-Stand. Lokale Sicherungen vor Änderungen und Core-Prüfung vorgesehen; bei Fehler Wiederherstellung gemäß Installationsblock. Keine produktive Veröffentlichung.
+
 ## Sammelreparatur – 09.12.2026, ab 18:09 MEZ
 
 - Vollständiges lokales Backup aus dem Abschlussdurchlauf bestätigt: 750100480 Bytes (715,35 MiB), zehn Add-ons, Core-Konfiguration einschließlich Datenbank. Backup unverschlüsselt; Zugriff schützen. Wiederherstellung nicht getestet. Sicherungszeitpunkt vor der Sammelreparatur.
