@@ -1,6 +1,6 @@
 # Proxmox Installer · Versionshistorie
 
-> Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen und Netzwerkadressen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.0.2.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
+> Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
 > **Aktueller Stand: V193 · 04.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
@@ -327,7 +327,7 @@
 - Zertifikat läuft laut Certbot bis 22.02.2027.
 - `nginx -t` erfolgreich; nginx anschließend neu geladen.
 - Frühere TLS-Fehlermeldung für `up.example.com` ist damit behoben.
-- Nächster Prüfschritt bei Bedarf: Reverse-Proxy-Kette Proxmox/nginx -> CT 105 `192.0.2.105:443` -> Uptime Kuma `127.0.0.1:3001`.
+- Nächster Prüfschritt bei Bedarf: Reverse-Proxy-Kette Proxmox/nginx -> CT 105 `192.168.178.105:443` -> Uptime Kuma `127.0.0.1:3001`.
 
 24.11.2026 – Dokumentation · ChatGPT-Handoff / Uptime-Kuma-TLS
 ----------------------------------------------------------------
@@ -807,7 +807,7 @@
 - Bestehende PVE-UPS-Konfiguration mit alter Token-ID wird auf pve-ups@pve!pve-ups migriert; falls das Secret dafür nicht verfügbar ist, wird der Standard-Token neu erzeugt und direkt in PVE-UPS übernommen.
 - PVE-UPS-Standardwerte an die bereitgestellte PDF-Konfiguration angepasst:
   * USV-Anzeigename: USV
-  * NUT-Server: 192.0.2.20:3493
+  * NUT-Server: 192.168.178.20:3493
   * NUT-USV-Name: ups
   * Timeout: 3 s
   * Akkubetrieb: 600 s
