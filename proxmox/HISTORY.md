@@ -1,5 +1,7 @@
 # Proxmox Installer · Versionshistorie
 
+> Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen und Netzwerkadressen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.0.2.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
+
 > **Aktueller Stand: V193 · 04.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
@@ -149,7 +151,7 @@
 
 25.11.2026 – V165 · Ladeanimation ohne Dashboard-Präfix
 --------------------------------------------------------
-- Ladeanimation: führendes Wort „Dashboard“ wird ausschließlich im Ladebildschirm entfernt (z. B. `Dashboard LT-WBH` → `LT-WBH`). Gespeicherter Name, Seitentitel, Tab-Titel und Branding bleiben unverändert.
+- Ladeanimation: führendes Wort „Dashboard“ wird ausschließlich im Ladebildschirm entfernt (z. B. `Dashboard EXAMPLE` → `EXAMPLE`). Gespeicherter Name, Seitentitel, Tab-Titel und Branding bleiben unverändert.
 
 25.11.2026 – V164 · Eigenständiger Installer und Dashboard-Name
 -------------------------------------------------------------
@@ -263,8 +265,8 @@
 24.11.2026 – V151 · Generisches Dashboard-Branding / Update-Schutz
 -----------------------------------------------------------------------
 - Installer-Version auf V151 angehoben.
-- Dashboard-Branding vollständig von persönlichem LT-WBH-Branding entkoppelt.
-- Persönliche Dateien `dashboard/assets/logo-lt-wbh.png` und `dashboard/assets/favicon-lt-wbh.png` aus dem aktuellen `main` entfernt.
+- Dashboard-Branding vollständig von persönlichem EXAMPLE-Branding entkoppelt.
+- Persönliche Dateien `dashboard/assets/logo-example.png` und `dashboard/assets/favicon-example.png` aus dem aktuellen `main` entfernt.
 - Alte V150-Branding-Dateien aus `main` entfernt; neuer generischer Stand: `dashboard/branding-v151.css` und `dashboard/branding-v151.js`.
 - Generische Bildpfade: `dashboard/assets/logo.png` und `dashboard/assets/favicon.png`.
 - Repository liefert für Neuinstallationen nur vollständig transparente, neutrale PNG-Platzhalter.
@@ -282,21 +284,21 @@
 - Neutrale Platzhalter werden in CI als gültige RGBA-PNGs mit vollständiger Alpha-Transparenz geprüft.
 - CI liest die aktuelle Installer-Version automatisch aus `proxmox.sh` und erzwingt denselben Versionsstand in Root-README, Proxmox-README, HISTORY und ChatGPT-Handoff.
 
-24.11.2026 – V150 · LT-WBH Branding-Reparatur nach Live-Test
+24.11.2026 – V150 · EXAMPLE Branding-Reparatur nach Live-Test
 ---------------------------------------------------------------
-- Live-Test auf `dash.ltwbh.de` zeigte: Toolbar/USV-Patch aktiv, aber Seitentitel blieb `PVE Hardware Monitor`, Menü-Logo war nicht sichtbar und ein alter `favicon-custom.png`-Pfad lieferte HTTP 404.
+- Live-Test auf `dash.example.com` zeigte: Toolbar/USV-Patch aktiv, aber Seitentitel blieb `PVE Hardware Monitor`, Menü-Logo war nicht sichtbar und ein alter `favicon-custom.png`-Pfad lieferte HTTP 404.
 - Ursache behoben: Branding setzt den Titel jetzt zusätzlich über `.top .brand h1` und `document.title`, auch wenn ältere DOM-IDs fehlen.
 - Das Seitenmenü startet unterhalb der festen Toolbar, damit der Branding-Kopf nicht verdeckt wird.
-- `dashboard/assets/logo-lt-wbh.png` wurde durch den schmalen grafischen LT-WBH-PNG-Schriftzug ersetzt.
-- Für `logo_text=LT-WBH` wird dieses PNG im Menü angezeigt; andere Installationen behalten Text-/Design-Fallback.
-- Das feste LT-WBH-PNG-Favicon hat beim LT-WBH-Branding Vorrang vor einem alten Custom-Favicon.
-- Beim LT-WBH-Update wird ein alter/staler `favicon_url`-Eintrag aus `ui.json` geleert; eigene spätere Uploads bleiben weiterhin möglich.
+- `dashboard/assets/logo-example.png` wurde durch den schmalen grafischen EXAMPLE-PNG-Schriftzug ersetzt.
+- Für `logo_text=EXAMPLE` wird dieses PNG im Menü angezeigt; andere Installationen behalten Text-/Design-Fallback.
+- Das feste EXAMPLE-PNG-Favicon hat beim EXAMPLE-Branding Vorrang vor einem alten Custom-Favicon.
+- Beim EXAMPLE-Update wird ein alter/staler `favicon_url`-Eintrag aus `ui.json` geleert; eigene spätere Uploads bleiben weiterhin möglich.
 
-24.11.2026 – V150 · Menü-Logo als schmaler LT-WBH-Wordmark
+24.11.2026 – V150 · Menü-Logo als schmaler EXAMPLE-Wordmark
 -------------------------------------------------------------
-- Großes LT-WBH-Badge aus dem Seitenmenü entfernt; dadurch bleibt der Menükopf kompakt.
+- Großes EXAMPLE-Badge aus dem Seitenmenü entfernt; dadurch bleibt der Menükopf kompakt.
 - Das Menü zeigt jetzt nur einen schmalen, modernen Schriftzug mit dem konfigurierten Logo-Text.
-- Standard für Tobias: `LT-WBH`.
+- Standard für Benutzer: `EXAMPLE`.
 - Das feste PNG-Favicon bleibt aktiv; die PNG-Branding-Dateien bleiben im Repository erhalten.
 - Der Schriftzug wird automatisch in `#sideNav .navHead` eingeblendet; keine manuelle HTML-Änderung erforderlich.
 
@@ -304,7 +306,7 @@
 ---------------------------------------------------------------
 - Installer-Version auf V150 angehoben.
 - Bei normaler Dashboard-Installation/-Aktualisierung werden Dashboard-Name, Logo-Text und Logo-Design abgefragt.
-- Standard für die aktuelle LT-WBH-Installation: `Dashboard LT-WBH` und Logo `LT-WBH`.
+- Standard für die aktuelle EXAMPLE-Installation: `Dashboard EXAMPLE` und Logo `EXAMPLE`.
 - Logo-Designs: Neon Hex, Orbit, Pulse und Minimal.
 - Optimalmodus bleibt rückfragefrei und übernimmt vorhandene Werte bzw. Standards.
 - Obere Bedienleiste bleibt dauerhaft sichtbar und wird in fester Reihenfolge gehalten: Menü, LIVE, USV Online, Neustart, Herunterfahren.
@@ -312,35 +314,35 @@
 - Ohne eigenes Upload-Favicon wird clientseitig ein PNG-Favicon mit echtem transparentem Alpha-Hintergrund erzeugt; ein eigenes hochgeladenes Favicon hat Vorrang.
 - Branding wird persistent in `/etc/pve-sensor-dashboard/ui.json` gespeichert und bei späteren Farb-/HTTPS-/Favicon-Änderungen erhalten.
 - Neue modulare Assets: `dashboard/branding-v150.css` und `dashboard/branding-v150.js`.
-- Persönliche LT-WBH-Bilddateien fest im Repository ergänzt: `dashboard/assets/logo-lt-wbh.png` und `dashboard/assets/favicon-lt-wbh.png`.
+- Persönliche EXAMPLE-Bilddateien fest im Repository ergänzt: `dashboard/assets/logo-example.png` und `dashboard/assets/favicon-example.png`.
 - Beide Dateien sind PNG mit echtem Alpha-Kanal/Transparenz und werden vom Installer geprüft und nach `/opt/legacy/dashboard/static/assets/` installiert.
-- Bei `logo_text=LT-WBH` nutzt das Seitenmenü das feste PNG-Logo und der Browser das feste PNG-Favicon; andere Branding-Namen nutzen weiterhin das dynamische Design.
+- Bei `logo_text=EXAMPLE` nutzt das Seitenmenü das feste PNG-Logo und der Browser das feste PNG-Favicon; andere Branding-Namen nutzen weiterhin das dynamische Design.
 - Dashboard-Modul und Master-Installer verwenden unveränderliche Commit-Pins; CI prüft V150-Marker, Modul-Pin und Branding-Assets.
 
 24.11.2026 – Uptime-Kuma-TLS erfolgreich erweitert
 -----------------------------------------------------
 - `python3-certbot-nginx` auf dem Proxmox-Host installiert.
-- Bestehendes Let's-Encrypt-Zertifikat `ltwbh-services` erfolgreich um `up.ltwbh.de` erweitert.
-- Aktuelle SANs: `dash.ltwbh.de`, `ha.ltwbh.de`, `paper.ltwbh.de`, `pdf.ltwbh.de`, `up.ltwbh.de`, `vault.ltwbh.de`.
+- Bestehendes Let's-Encrypt-Zertifikat `example-services` erfolgreich um `up.example.com` erweitert.
+- Aktuelle SANs: `dash.example.com`, `ha.example.com`, `paper.example.com`, `pdf.example.com`, `up.example.com`, `vault.example.com`.
 - Zertifikat läuft laut Certbot bis 22.02.2027.
 - `nginx -t` erfolgreich; nginx anschließend neu geladen.
-- Frühere TLS-Fehlermeldung für `up.ltwbh.de` ist damit behoben.
-- Nächster Prüfschritt bei Bedarf: Reverse-Proxy-Kette Proxmox/nginx -> CT 105 `192.168.178.105:443` -> Uptime Kuma `127.0.0.1:3001`.
+- Frühere TLS-Fehlermeldung für `up.example.com` ist damit behoben.
+- Nächster Prüfschritt bei Bedarf: Reverse-Proxy-Kette Proxmox/nginx -> CT 105 `192.0.2.105:443` -> Uptime Kuma `127.0.0.1:3001`.
 
 24.11.2026 – Dokumentation · ChatGPT-Handoff / Uptime-Kuma-TLS
 ----------------------------------------------------------------
 - Neue Datei `proxmox/CHATGPT-HANDOFF.md` für die Übergabe in einen neuen Chat.
 - Dokumentiert den aktuellen produktiven nginx-/Domain-/Zertifikatsstand ohne Secrets.
-- Uptime Kuma ist für `https://up.ltwbh.de` vorgesehen.
-- Fehlerbild `curl (60) ... no alternative certificate subject name` als fehlender SAN im bestehenden Zertifikat `ltwbh-services` dokumentiert.
-- Sichere Reparatur dokumentiert: bestehende SANs automatisch übernehmen, `up.ltwbh.de` ergänzen, Zertifikat erweitern, `nginx -t`, Reload und curl-Test.
-- Wichtiger Migrationshinweis ergänzt: das Repository-Tool `legacy-external-urls` verwendet `legacy-external`, während die bestehende manuelle Produktivkonfiguration aktuell `ltwbh-services` nutzt; doppelte nginx-VHosts vermeiden.
+- Uptime Kuma ist für `https://up.example.com` vorgesehen.
+- Fehlerbild `curl (60) ... no alternative certificate subject name` als fehlender SAN im bestehenden Zertifikat `example-services` dokumentiert.
+- Sichere Reparatur dokumentiert: bestehende SANs automatisch übernehmen, `up.example.com` ergänzen, Zertifikat erweitern, `nginx -t`, Reload und curl-Test.
+- Wichtiger Migrationshinweis ergänzt: das Repository-Tool `legacy-external-urls` verwendet `legacy-external`, während die bestehende manuelle Produktivkonfiguration aktuell `example-services` nutzt; doppelte nginx-VHosts vermeiden.
 - Direkt kopierbarer Startprompt für einen neuen Chat ergänzt.
 
 24.11.2026 – V149 · Uptime Kuma externe Standard-URL
 -------------------------------------------------------
 - Uptime Kuma verwendet bei der External-URL-Konfiguration standardmäßig `up.<hauptdomain>` statt `uptime.<hauptdomain>`.
-- Für `ltwbh.de` lautet der Vorschlag damit `https://up.ltwbh.de`.
+- Für `example.com` lautet der Vorschlag damit `https://up.example.com`.
 - Backend-Erkennung und bestehende Uptime-Kuma-Installation bleiben unverändert.
 
 24.11.2026 – V148 · Stirling PDF Registry-Fallback
@@ -794,7 +796,7 @@
 -----------------
 - PVE-UPS-Proxmox-API-Berechtigungen auf den gewünschten Standard umgestellt:
   * Benutzer: pve-ups@pve
-  * Token: pve-ups
+  * Token: <lokal erzeugtes API-Token; nicht veröffentlichen>
   * Token-ID: pve-ups@pve!pve-ups
   * Rolle: UPSPower
   * Rechte: Sys.Audit Sys.PowerMgmt
@@ -805,7 +807,7 @@
 - Bestehende PVE-UPS-Konfiguration mit alter Token-ID wird auf pve-ups@pve!pve-ups migriert; falls das Secret dafür nicht verfügbar ist, wird der Standard-Token neu erzeugt und direkt in PVE-UPS übernommen.
 - PVE-UPS-Standardwerte an die bereitgestellte PDF-Konfiguration angepasst:
   * USV-Anzeigename: USV
-  * NUT-Server: 192.168.178.20:3493
+  * NUT-Server: 192.0.2.20:3493
   * NUT-USV-Name: ups
   * Timeout: 3 s
   * Akkubetrieb: 600 s
