@@ -1,0 +1,104 @@
+# Home Assistant – Lichtautomation und manueller Vorrang
+
+## Stand: 2026-12-11
+
+Die erste Reparatur wurde auf der Zielinstanz installiert: Konfigurationsprüfung und Core-Neustart erfolgreich, 36 auf 37 Automationen. Physische Abnahme noch offen. Der nachfolgende Küchen-Nachtrag ist noch nicht auf der Zielinstanz bestätigt. Keine private Konfiguration, eindeutigen Entitäts-/Gerätekennungen, Domains, Zugangsdaten oder Betriebsprotokolle veröffentlichen. Siehe PRIVACY.md.
+
+## Fehlerbild und Ursachen
+
+- Bewegungslicht in mehreren Räumen enthielt nur Einschaltaktionen; reguläre Ausschaltaktionen fehlten.
+- Ein Beleuchtungsziel war nicht verfügbar.
+- Eine manuelle Sperre wurde durch Zeitablauf bzw. Türereignisse automatisch aufgehoben.
+- PC-Nachlauf konnte Beleuchtung abschalten, die nicht von dieser Automation eingeschaltet wurde.
+- Sicherheitsabschaltung und gestaffelte Nachtabschaltung waren deaktiviert.
+
+## Reparaturkonzept
+
+- Bestehende Automations-IDs und individuelle Helligkeitsprofile erhalten.
+- Flur: 90 Sekunden, Küche: 90 Sekunden, Bad: 300 Sekunden bestätigte Abwesenheit und Mindestlaufzeit. Die Küchenzeit wurde auf ausdrücklichen Wunsch von 180 auf 90 Sekunden geändert; erneute Belegung unterbricht die Wartezeit. Ein zusätzlicher Zustandsauslöser bei 90 Sekunden durchgehender Abwesenheit ergänzt die periodische Prüfung. Die Freigabe der manuellen AUS-Sperre in der Küche verwendet ebenfalls 90 Sekunden. Der Nachtrag ist erst nach lokaler Installation und Funktionsprüfung als umgesetzt zu bewerten.
+- Badezimmer: Bademodus und geschlossene Tür schützen. WC: vorhandene Tür-/Belegungslogik erhalten; explizite manuelle Sperre nicht automatisch zurücksetzen.
+- Küchen-Ersatzziel nur bei nicht verfügbarem primärem Licht verwenden; tatsächliche Zielzuordnung vor Ort verifizieren.
+- Automatisches Einschalten registriert die Run-Kontext-ID in einem vorhandenen raumbezogenen Texthelfer. Automatisches Ausschalten nur bei nachweislich zugehörigem Lichtzustand. Externe Zustandsänderungen einschließlich Helligkeit/Farbe und direkte benutzerbezogene Licht-Serviceaufrufe entziehen die automatische Zuständigkeit.
+- Manuelles AUS sperrt automatisches Einschalten im laufenden Belegungszyklus; automatische Freigabe erst nach bestätigter Abwesenheit. Manuelles EIN und nicht eindeutig zuordenbare Zustände werden nicht automatisch ausgeschaltet. Ein explizit gesetzter WC-Sperrhelfer bleibt bis zur manuellen Freigabe aktiv.
+- Grenzen: Integrationen und Sprachassistenten können Kontextinformationen verlieren; redundante Befehle ohne beobachtbare Änderung sind nicht immer erkennbar. Unklare Schaltursachen führen zu einem konservativen Verzicht auf automatische Abschaltung. Ein manueller Vorrang für sämtliche Geräte ist damit nicht vollständig garantiert.
+- Sicherheitsabschaltung: bei bestätigter Abwesenheit und automatisch zugeordnetem Licht nach 60/65 Minuten zwei Versuche, nach 70 Minuten Benachrichtigung, falls weiterhin eingeschaltet und Zuständigkeit unverändert. Alarm- und PC-Schutz beachten. Nicht zuordenbare manuell geschaltete Beleuchtung wird absichtlich nicht abgeschaltet.
+- Nachtabschaltung bleibt unverändert deaktiviert, bis alle Schaltziele sicher in die Zuständigkeitslogik aufgenommen sind. Andere Beleuchtungs-, Lüfter-, Heizungs- und Alarmabläufe nicht pauschal umschreiben. Einzelne bislang nicht zugeordnete Lichtziele (z. B. Spiegel und Bettbeleuchtung) sind nicht vollständig durch diese Änderung abgedeckt.
+
+## Installation und Wiederherstellung
+
+Lokaler Reparaturblock sichert die Automationsdatei mit Zeitstempel, prüft erwartete IDs und YAML-Rundlauf, schreibt atomar, führt den vollständigen Home-Assistant-Konfigurationscheck aus und stellt bei dessen Fehlschlag die gesicherte Datei wieder her. Erst nach erfolgreichem Check wird Core neu gestartet. Vorhandene Texthelfer müssen verfügbar sein. Keine Löschung alter Entitäten, keine Änderung von Zugangsdaten. Das lokal angepasste Skript wird wegen der privaten Konfiguration nicht in diesem öffentlichen Repository abgelegt.
+
+## Prüfstand
+
+- Bash-Syntax und Python-Kompilierung lokal erfolgreich.
+- Testtransformation der 12 bereitgestellten Automationsdefinitionen: 7 angepasst, 1 hinzugefügt, übrige unverändert.
+- YAML-Rundlauf erfolgreich; 334 Jinja-Templates syntaktisch geparst.
+- Fünf isolierte Besitzprüfungen erfolgreich (passender Kontext, Benutzerkontext, abweichender Kontext, manueller Zustand, falsches Ziel).
+- HA-Schema-/Konfigurationsprüfung erst bei Ausführung auf der Zielinstanz; kein erfolgreicher physischer Schaltvorgang oder Langzeitversuch behauptet.
+
+## Abnahmetests (offen)
+
+1. Bewegung bei ausgeschalteter Lampe: Licht einschalten und korrekte Helligkeit prüfen.
+2. Raum verlassen: Ablaufzeit und tatsächliches Ausschalten prüfen.
+3. Manuelles EIN, AUS, Dimmen und Farbwechsel per UI, Taster und Sprachassistent einzeln prüfen.
+4. Türschutz/Bademodus sowie WC-Sperre prüfen.
+5. Küchenziel bei verfügbarer und nicht verfügbarer Gruppe prüfen.
+6. 60/65/70-Minuten-Ablauf inklusive Benachrichtigung bei nicht erfolgreicher Abschaltung prüfen.
+7. PC-Nachlauf und Alarmvorrang prüfen; verbliebene Nachtabschaltungsziele separat integrieren.
+
+
+## Gesamt-Reparaturkit – Nachtrag 2026-12-11
+
+Status: lokal erstellt, **noch nicht auf der Zielinstanz installiert oder physisch abgenommen**. Die lokal zugeschnittene Implementierung enthält private Entitätszuordnungen und wird deshalb nicht veröffentlicht.
+
+### Licht und Nachtbetrieb
+
+- Flur und Küche: je 90 Sekunden zusammenhängende Abwesenheit; erneute Belegung unterbricht die Wartezeit. Expliziter State-Trigger bei 90 Sekunden ergänzt die periodische Prüfung.
+- Bestehende Bad-, WC-, PC- und Sicherheitsabschaltungen werden erhalten; die Sicherheitsabschaltung bleibt aktiviert.
+- Die bisher deaktivierte Nachtabschaltung wird mit der bestehenden PC-, Zeit-, Phasen- und Schutzlogik reaktiviert, jedoch werden die vorhandenen Schutzmakros zusätzlich auf eindeutig automatisch zugeordnete, verfügbare und unbelegte Schaltziele eingeschränkt. Nicht abgedeckte alte Dekorationsziele werden nicht ausgeschaltet. Eine vollständige Wiederherstellung sämtlicher historischer Nacht-Schaltziele ist damit ausdrücklich nicht gegeben.
+
+### Heizkörper und einzelner Schlafzimmerlüfter
+
+- Vier bestehende Heizkörper-/Fensterzuordnungen werden auf der Zielinstanz geprüft. Die bisherige zentrale Heizungsautomation wird durch vier raumbezogene Regeln ersetzt (bestehende zentrale ID für Schlafzimmer beibehalten, drei weitere IDs ergänzt).
+- Fenster nach 5 Sekunden offen: Betriebsart und Sollwert persistent speichern, Heizbetrieb AUS. Nach 30 Sekunden stabil geschlossen: vorherige Einstellung wiederherstellen; Speicher erst bei passender Zustandsrückmeldung löschen. Bei unbekanntem Fensterzustand keine automatische Wiederaufnahme.
+- Winterlicher Schlafzimmerzyklus ab Sonnenuntergang bis 08 Uhr: unter 19 °C Ziel 21 °C, ab 21 °C Zwischenziel 19 °C; höchstens 22 °C im Automatikbetrieb. Sommergrenze Mai–September 18 °C nur automatisch. Kein erzwungener Start eines bereits ausgeschalteten Thermostats. Andere winterliche Tado-Zeitpläne werden nicht durch feste Sollwerte ersetzt.
+- Nur der ausdrücklich festgelegte Schlafzimmerlüfter wird neu gekoppelt. Tatsächlicher Heizbetrieb über HVAC-Aktion bzw. vorhandenen Ventilsensor: EIN; Heizpause: AUS. Fenster offen erzwingt AUS. Fenster geschlossen: manuellen Zustand oder Heizbedarf berücksichtigen. Manueller Modus/Geschwindigkeit werden beim Fensterzyklus soweit rückgemeldet wiederhergestellt.
+- Je Heizkörper und Lüfter ein persistenter manueller Sperrhelfer (EIN = manuell, AUS = Automatik). Direkte zuordenbare Serviceaufrufe und beobachtete relevante externe Zustandsänderungen sperren die Automatik. Fensterschutz ist die ausdrücklich verlangte Ausnahme. Kurzzeitige Erwartungsprüfung (12 Sekunden) für verzögerte automatische Rückmeldungen. Unbeobachtbare redundante Befehle, Geräte ohne verlässlichen Kontext und gleichzeitige ununterscheidbare Bedienung sind nicht sicher erkennbar. Externe Zeitpläne können als manuell erkannt werden; explizite Sperrhelfer dienen der Freigabe.
+- Bei abweichenden Entitäten oder nicht unterstützter Konfigurationsstruktur Abbruch vor Änderungen. Andere mögliche Referenzen werden gemeldet statt ungeprüft überschrieben. Andere Lüfter-, Alarm- und Gesundheitsautomationen bleiben unverändert.
+
+### Bereitstellung und Test
+
+- Installationsskript für den lokalen Virtualisierungshost: Backup betroffener YAML-Dateien, atomare Änderungen, voller HA-Konfigurationscheck, automatischer Rollback bei dessen Fehler, Core-Neustart nach erfolgreicher Prüfung. Separater manueller Rollback und rein lesender Testmodus.
+- Beiliegendes Live-Diagnose-Template zeigt Geräte-/Sensorzustände, Sperrhelfer, Sollwerte, gespeicherte Fensterdaten und Automationsstatus. Bei nicht erreichbarer lokaler Live-API wird die Registry nur als Zuordnungsnachweis verwendet; sie ersetzt keine Live-Prüfung.
+- Lokale Prüfungen erfolgreich: Bash-/Python-Syntax, YAML-Rundlauf, Testtransformation von 15 auf 18 repräsentative Automationsdefinitionen (übermittelte Lichtdefinitionen plus synthetische Heizungs-/Lüfter-Fixtures), 570 Jinja-Templates syntaktisch geparst, sechs Package-Konfigurationsvarianten inklusive Wiederholung.
+- Simulierte Ablaufprüfungen erfolgreich: Schlafzimmer-Heizzyklus/Lüfter EIN, manuelle 24 °C und manuelles Lüfter AUS, Fenster AUS und Sollwertwiederherstellung, Rückkehr zur Automatik mit 22-°C-Grenze, unbekannter Fensterstatus, gespeicherter manueller Lüfterzustand, drei weitere Heizkörper ohne Lüftersteuerung, Flur/Küche 89/90-Sekunden-Grenze und Reset, Unterscheidung erwarteter Rückmeldung und externer Sollwertänderung.
+- Die Simulation verwendet einen isolierten Action-Runner, nicht eine echte HA-Instanz. Physische Schaltvorgänge, Integrationsverhalten, Wiederanlauf nach realem Neustart sowie Langzeittests bleiben offen. Keine realen Sensorzustände für Tests fälschen.
+
+
+### Live-Installation und Korrektur der Helferinitialisierung
+
+Die Zielinstanz meldete erfolgreiche Konfigurationsprüfung und Core-Neustart (37 auf 40 Automationen). Die Registry enthält die erwarteten Entitäten; der lokale Live-API-Zugriff war nicht verfügbar. Im anschließend manuell ausgeführten Live-Template zeigte sich: neu angelegte persistente Texthelfer stehen bei Erstinitialisierung auf `unknown`. Die Verfügbarkeitsbedingung der Heizungs- und Lüfterabläufe verhindert deshalb die Ausführung des Fensterschutzes. Korrektur: Vor dieser Bedingung pro Ablauf ausschließlich vorhandene Texthelfer im Zustand `unknown` auf `idle` setzen; gespeicherte Fensterdaten und manuelle Sperren unverändert lassen. Keine YAML-Initialwerte erzwingen, da diese gespeicherte Zustände beim Neustart überschreiben könnten. Der Korrekturblock ist noch nicht auf der Zielinstanz bestätigt. Das Hauptlicht eines Raums ist weiterhin nicht verfügbar; das alternative Schaltziel ist nur ein Provisorium. Ein kombinierter Temperatursensor ist unbekannt, die Heizungslogik verwendet in diesem Fall die verfügbaren Einzelmessungen. Lichtzustände ohne automatisch nachweisbare Zuordnung sind absichtlich vor Abschaltung geschützt. Physische Abnahme und Langzeittest stehen aus.
+
+### Live-Prüfung nach Helferinitialisierung
+
+Alle fünf Fensterspeicher liefern gültige Zustände. Drei Heizkörper mit geschlossenen Fenstern befinden sich im Automatikbetrieb, ihre Speicher sind leer (`idle`). Im Raum mit offenem Fenster meldet das Thermostat `off`, und der ursprüngliche HVAC-Modus und Sollwert sind persistent gespeichert. Der gekoppelte Lüfter meldet ebenfalls `off`, sein vorheriger Zustand samt Geschwindigkeits- und Modusinformation ist gespeichert. Da er bereits zuvor ausgeschaltet war, ist die Abschaltung eines laufenden Lüfters dadurch noch nicht bewiesen. Wiederherstellung beim Schließen, tatsächlicher Heizbedarf, manueller Vorrang, redundante Bedienbefehle und physische Licht-/Langzeittests bleiben offen. Keine privaten Live-Werte oder Gerätekennungen übernommen.
+
+### Änderung der manuellen AUS-Freigabe
+
+Auf ausdrücklichen Nutzerwunsch darf eine neue reguläre Einschaltanforderung nach manuellem AUS sofort wieder automatisch einschalten, ohne zunächst eine vollständige Abwesenheitsfrist abzuwarten. Die bisherigen Einschaltwächter aller fünf verwalteten Räume und des PC-Orientierungslichts werden gezielt angepasst: `manual:off` und der uneindeutige Toggle-Marker `manual:hold` blockieren die nächste gültige Einschaltanforderung bei tatsächlich ausgeschaltetem Ziel nicht mehr. Die bestehende Ereignislogik, Zeitstempelprüfung, Lampenzustandsprüfung, manuelles EIN, Besitzprüfung vor automatischem AUS, explizite WC-Sperre, Bademodus, Alarm- und PC-Schutz bleiben erhalten. Keine periodische neue Einschaltaktion eingeführt; bereits anstehende Belegung allein erzeugt keine neue Bewegungsflanke. Die Änderung ist als lokaler Patch bereitgestellt, Installation und physische Prüfung stehen aus. Die Küchenzielauswahl bleibt auf Hauptlicht und Ausweich-Unterbauleuchte beschränkt; eine direkte Einschaltung der getrennten Schrankrelais durch die Bewegungsautomation ist im Live-YAML nicht vorhanden, die externe Schaltursache bleibt offen.
+
+### Physische Abnahme: Flur
+
+Die Installation des Freigabe-Patches für alle sechs betroffenen Automationen wurde mit erfolgreichem HA-Konfigurationscheck und Core-Neustart bestätigt. Anschließend bestätigte der Betreiber alle sechs realen Flurtests: automatisches Einschalten bei Betreten, manuelles Ausschalten, Freimeldung des Bewegungsmelders, automatisches Wiedereinschalten beim erneuten Betreten, Ausschalten nach 90 Sekunden Abwesenheit und erneutes automatisches Einschalten. Der normale Flur-Schaltzyklus einschließlich manuellem AUS ist damit praktisch abgenommen. Manuelles EIN, Dimmen/Farbe, Alarmvorrang und Langzeitschutz wurden mit diesem Test nicht gesondert geprüft. Weitere Räume bleiben in der Abnahme offen. Keine weitere Änderung an der Flurkonfiguration erforderlich.
+
+### Physische Abnahme: Küche
+
+Alle acht vom Betreiber durchgeführten Tests bestanden: automatisches Einschalten der erreichbaren Deckenbeleuchtung, Unterbauleuchten und beide getrennten Schrankrelais bleiben aus, manuelles Ausschalten, erneute automatische Einschaltung beim Betreten, Abschaltung nach 90 Sekunden durchgehender Abwesenheit und Unterbrechung der Abschaltzeit durch erneute Bewegung. Der normale Küchen-Schaltzyklus ist damit praktisch abgenommen; keine weitere Konfigurationsänderung erforderlich. Ausweichbeleuchtung bei tatsächlicher Nichterreichbarkeit des Hauptlichts, manuelles EIN/Dimmen und Langzeitschutz wurden nicht separat getestet. Die Ursache historischer unzugeordneter Relaisschaltungen bleibt ungeklärt, im aktuellen Test trat der Fehler nicht auf. Keine privaten Gerätekennungen oder Betriebsdaten übernommen.
+
+### Erweiterung der Sicherheitsabschaltung: Esszimmer
+
+Lokaler Patch ergänzt die fünf bestehenden Überwachungszweige um zwei unabhängige dekorative Lichtziele (Regal und Schrank). Beide erhalten eigene persistente Besitz-/Phasenhelfer, einen gemeinsamen Anwesenheitsschutz und die vorhandene 60-/65-/70-Minuten-Logik samt Alarmvorrang. Keine neue Einschaltaktion. Bestehende direkt adressierte automatische Einschaltaktionen der Kaffeemaschinen- und PC-Orientierungsautomation erhalten Besitzmarkierungen ausschließlich bei zuvor ausgeschaltetem Ziel. Andere Automationen und dynamische Zielauflösungen werden nicht pauschal umgeschrieben; weitere direkte Referenzen und Anzahl erkannter Einschaltquellen werden ausgegeben. Manuell eingeschaltete oder nicht eindeutig zuordenbare Beleuchtung bleibt geschützt. Ein absolutes Zeitlimit für manuell eingeschaltete Lichter ist ausdrücklich nicht implementiert. Lokale Fixture-Tests: YAML-Rundlauf, Jinja-Syntax, sieben getrennte Überwachungszweige, unveränderte fünf bisherige Zweige, korrekte Instrumentierung statischer Einschaltaktionen und unveränderte manuelle Fremdautomation erfolgreich. Backup beider betroffener Konfigurationsdateien, HA-Konfigurationsprüfung und Rollback beim Fehlschlag integriert. Installation, tatsächliche Kontextweitergabe der Geräteintegration und physische Langzeitprüfung stehen offen. Keine privaten Gerätekennungen veröffentlicht.
+
+### Korrektur der Lichtwächter nach erneutem Live-Fehler
+
+Recorder-Verlauf bestätigt mehrere reguläre 90-Sekunden-Abschaltungen, aber auch einen Konflikt im gemeinsamen Küchenwächter: Zustandswechsel der zweiten Leuchte überschrieben die automatische Zuordnung der Hauptleuchte, wodurch deren Abschaltung ausblieb. Erfolgreiche automatische AUS-Rückmeldungen wurden teilweise kurz als manuelles AUS klassifiziert. Der lokale Korrekturpatch für sieben Wächter wurde laut Installationsausgabe mit erfolgreicher Konfigurationsprüfung, Backup und Core-Neustart installiert. Abschaltzeiten sowie Heizungs- und Lüftersteuerung unverändert. Erneute physische Abnahme, gleichzeitige Rückmeldungen mehrerer Lichtziele und Langzeitschutz noch offen. Ursache unzugeordneter zusätzlicher Einschaltvorgänge nicht nachgewiesen. Keine privaten Kontextkennungen oder Betriebsprotokolle veröffentlicht.
