@@ -16,13 +16,13 @@ function render(configured, fallback, updated) {
   if(updated!==undefined)listeners.get("dashboard-branding-ready")({detail:{website_name:updated}});
   return title.textContent;
 }
-assert.equal(render("Dashboard LT-WBH",""),"LT-WBH");
-assert.equal(render("dashboard: LT-WBH",""),"LT-WBH");
-assert.equal(render("Dashboard – LT-WBH",""),"LT-WBH");
-assert.equal(render("LT-WBH",""),"LT-WBH");
+assert.equal(render("Dashboard EXAMPLE",""),"EXAMPLE");
+assert.equal(render("dashboard: EXAMPLE",""),"EXAMPLE");
+assert.equal(render("Dashboard – EXAMPLE",""),"EXAMPLE");
+assert.equal(render("EXAMPLE",""),"EXAMPLE");
 assert.equal(render("My Dashboard",""),"My Dashboard");
 assert.equal(render("Dashboarding",""),"Dashboarding");
-assert.equal(render(undefined,"Dashboard LT-WBH"),"LT-WBH");
-assert.equal(render(undefined,"PVE Hardware Monitor","Dashboard LT-WBH"),"LT-WBH");
+assert.equal(render(undefined,"Dashboard EXAMPLE"),"EXAMPLE");
+assert.equal(render(undefined,"PVE Hardware Monitor","Dashboard EXAMPLE"),"EXAMPLE");
 assert.equal(render("Dashboard",""),"");
 console.log("Boot title regression tests passed");
