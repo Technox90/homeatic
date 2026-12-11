@@ -36,7 +36,7 @@ Dateien:
 
 ## V165
 
-- Ladeanimation: führendes Wort „Dashboard“ wird ausschließlich im Ladebildschirm entfernt (z. B. `Dashboard LT-WBH` → `LT-WBH`). Gespeicherter Name, Seitentitel, Tab-Titel und Branding bleiben unverändert.
+- Ladeanimation: führendes Wort „Dashboard“ wird ausschließlich im Ladebildschirm entfernt (z. B. `Dashboard EXAMPLE` → `EXAMPLE`). Gespeicherter Name, Seitentitel, Tab-Titel und Branding bleiben unverändert.
 
 ## V164
 

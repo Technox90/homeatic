@@ -1,5 +1,7 @@
 # ChatGPT-Handoff · Proxmox
 
+> Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
+
 Stand: 04.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
@@ -76,20 +78,20 @@ Externer nginx läuft auf dem Proxmox-Host.
 
 ## Öffentliche Domains
 
-Hauptdomain: `ltwbh.de`
+Hauptdomain: `example.com`
 
 Aktiv bzw. vorgesehen:
 
-- `https://dash.ltwbh.de` → Dashboard
-- `https://ha.ltwbh.de` → Home Assistant
-- `https://paper.ltwbh.de` → Paperless
-- `https://pdf.ltwbh.de` → Stirling PDF
-- `https://vault.ltwbh.de` → Vaultwarden
-- `https://up.ltwbh.de` → Uptime Kuma
+- `https://dash.example.com` → Dashboard
+- `https://ha.example.com` → Home Assistant
+- `https://paper.example.com` → Paperless
+- `https://pdf.example.com` → Stirling PDF
+- `https://vault.example.com` → Vaultwarden
+- `https://up.example.com` → Uptime Kuma
 
 DNS/DynDNS:
-- `home.ltwbh.de` zeigt auf den Heimanschluss.
-- Öffentliche Subdomains können per CNAME auf `home.ltwbh.de` zeigen.
+- `home.example.com` zeigt auf den Heimanschluss.
+- Öffentliche Subdomains können per CNAME auf `home.example.com` zeigen.
 - FRITZ!Box leitet TCP 80/443 auf den Proxmox/nginx-Host weiter.
 
 ## Aktuelles Let's-Encrypt-Zertifikat
@@ -97,40 +99,40 @@ DNS/DynDNS:
 Die manuell vorhandenen nginx-VHosts verwenden aktuell das gemeinsame Zertifikat:
 
 ```text
-/etc/letsencrypt/live/ltwbh-services/fullchain.pem
-/etc/letsencrypt/live/ltwbh-services/privkey.pem
+/etc/letsencrypt/live/example-services/fullchain.pem
+/etc/letsencrypt/live/example-services/privkey.pem
 ```
 
 Bekannter bisheriger SAN-Stand:
 
-- `dash.ltwbh.de`
-- `ha.ltwbh.de`
-- `paper.ltwbh.de`
-- `pdf.ltwbh.de`
-- `vault.ltwbh.de`
+- `dash.example.com`
+- `ha.example.com`
+- `paper.example.com`
+- `pdf.example.com`
+- `vault.example.com`
 
-Am 24.11.2026 war `up.ltwbh.de` bereits per DNS/nginx erreichbar, aber noch NICHT im Zertifikat enthalten. Fehler:
+Am 24.11.2026 war `up.example.com` bereits per DNS/nginx erreichbar, aber noch NICHT im Zertifikat enthalten. Fehler:
 
 ```text
-curl: (60) SSL: no alternative certificate subject name matches target hostname 'up.ltwbh.de'
+curl: (60) SSL: no alternative certificate subject name matches target hostname 'up.example.com'
 HTTP 000
 ```
 
 Das ist ein Zertifikats-/SAN-Problem, kein Uptime-Kuma-Backendfehler.
 
-## Sichere Reparatur für up.ltwbh.de
+## Sichere Reparatur für up.example.com
 
-Bestehende SANs automatisch auslesen, `up.ltwbh.de` ergänzen und das Zertifikat `ltwbh-services` erweitern:
+Bestehende SANs automatisch auslesen, `up.example.com` ergänzen und das Zertifikat `example-services` erweitern:
 
 ```bash
-CERT="ltwbh-services"
+CERT="example-services"
 
 mapfile -t DOMAINS < <(
   openssl x509     -in "/etc/letsencrypt/live/$CERT/fullchain.pem"     -noout -ext subjectAltName   | grep -oE 'DNS:[^, ]+'   | cut -d: -f2   | sort -u
 )
 
 ARGS=()
-for d in "${DOMAINS[@]}" up.ltwbh.de; do
+for d in "${DOMAINS[@]}" up.example.com; do
   ARGS+=( -d "$d" )
 done
 
@@ -142,12 +144,12 @@ nginx -t && systemctl reload nginx
 Danach prüfen:
 
 ```bash
-openssl x509   -in /etc/letsencrypt/live/ltwbh-services/fullchain.pem   -noout -ext subjectAltName
+openssl x509   -in /etc/letsencrypt/live/example-services/fullchain.pem   -noout -ext subjectAltName
 
-curl -sS -o /dev/null   -w "Uptime Kuma extern: HTTP %{http_code}\n"   https://up.ltwbh.de/
+curl -sS -o /dev/null   -w "Uptime Kuma extern: HTTP %{http_code}\n"   https://up.example.com/
 ```
 
-Erwartung: `up.ltwbh.de` steht in den SANs und curl liefert nicht mehr HTTP 000 wegen Zertifikatsprüfung.
+Erwartung: `up.example.com` steht in den SANs und curl liefert nicht mehr HTTP 000 wegen Zertifikatsprüfung.
 
 Falls `certbot --nginx` meldet, dass das nginx-Plugin fehlt:
 
@@ -160,7 +162,7 @@ Danach denselben Certbot-Befehl erneut ausführen.
 
 ## Aktueller Status 24.11.2026 · Uptime-Kuma-TLS
 
-Das Zertifikatsproblem für `https://up.ltwbh.de` ist behoben.
+Das Zertifikatsproblem für `https://up.example.com` ist behoben.
 
 Installiert wurde auf dem Proxmox-Host:
 
@@ -168,30 +170,30 @@ Installiert wurde auf dem Proxmox-Host:
 apt install -y python3-certbot-nginx
 ```
 
-Danach wurde das bestehende Zertifikat `ltwbh-services` erfolgreich erweitert. Certbot meldete:
+Danach wurde das bestehende Zertifikat `example-services` erfolgreich erweitert. Certbot meldete:
 
 ```text
 Successfully received certificate.
-Certificate is saved at: /etc/letsencrypt/live/ltwbh-services/fullchain.pem
-Key is saved at:         /etc/letsencrypt/live/ltwbh-services/privkey.pem
+Certificate is saved at: /etc/letsencrypt/live/example-services/fullchain.pem
+Key is saved at:         /etc/letsencrypt/live/example-services/privkey.pem
 This certificate expires on 2027-02-22.
 ```
 
 Aktueller SAN-Stand:
 
-- `dash.ltwbh.de`
-- `ha.ltwbh.de`
-- `paper.ltwbh.de`
-- `pdf.ltwbh.de`
-- `up.ltwbh.de`
-- `vault.ltwbh.de`
+- `dash.example.com`
+- `ha.example.com`
+- `paper.example.com`
+- `pdf.example.com`
+- `up.example.com`
+- `vault.example.com`
 
 `nginx -t` war erfolgreich und nginx wurde neu geladen.
 
 Damit ist der frühere Fehler
 
 ```text
-SSL: no alternative certificate subject name matches target hostname 'up.ltwbh.de'
+SSL: no alternative certificate subject name matches target hostname 'up.example.com'
 ```
 
 behoben.
@@ -209,7 +211,7 @@ Der nächste Prüfschritt betrifft nur noch Reverse Proxy / Backend-Antwort, fal
 Diagnose:
 
 ```bash
-curl -vk --connect-timeout 5 --max-time 15 https://up.ltwbh.de/
+curl -vk --connect-timeout 5 --max-time 15 https://up.example.com/
 
 curl -kI --connect-timeout 5 --max-time 15 https://192.168.178.105/
 
@@ -233,7 +235,7 @@ proxmox-external
 Die bestehende produktive manuelle Installation verwendet dagegen noch:
 
 ```text
-ltwbh-services
+example-services
 ```
 
 Nicht unüberlegt parallele nginx-VHosts mit denselben `server_name`-Werten erzeugen. Vor einer vollständigen Migration auf `proxmox-external` zuerst bestehende Dateien unter `/etc/nginx/sites-enabled/`, `/etc/nginx/conf.d/` und die aktiven Zertifikate prüfen.
@@ -456,9 +458,9 @@ Wichtig:
 - Keine Secrets ins Repository schreiben.
 - Änderungen zuerst technisch prüfen und anschließend sauber in GitHub dokumentieren.
 - nginx-Konfiguration nur so ändern, dass bestehende funktionierende Dienste nicht kaputtgehen.
-- Aktuelle Hauptdomain ist ltwbh.de.
-- Uptime Kuma soll extern über https://up.ltwbh.de erreichbar sein.
-- Das produktive Sammelzertifikat heißt derzeit ltwbh-services.
+- Aktuelle Hauptdomain ist example.com.
+- Uptime Kuma soll extern über https://up.example.com erreichbar sein.
+- Das produktive Sammelzertifikat heißt derzeit example-services.
 - Dashboard V151 ist generisch; eigene Bilder liegen nur lokal als logo.png/favicon.png und werden bei Updates niemals überschrieben.
 - Erst-/Neuinstallationen erhalten nur bei fehlenden Dateien neutrale transparente Platzhalter.
 - Die obere Leiste bleibt sticky: Menü · LIVE · USV Online · Neustart · Herunterfahren.
@@ -483,7 +485,7 @@ Für bestehende Hosts zuerst die dokumentierte Layout-Migration ausführen. Zert
 
 ## V165
 
-- Ladeanimation: führendes Wort „Dashboard“ wird ausschließlich im Ladebildschirm entfernt (z. B. `Dashboard LT-WBH` → `LT-WBH`). Gespeicherter Name, Seitentitel, Tab-Titel und Branding bleiben unverändert.
+- Ladeanimation: führendes Wort „Dashboard“ wird ausschließlich im Ladebildschirm entfernt (z. B. `Dashboard EXAMPLE` → `EXAMPLE`). Gespeicherter Name, Seitentitel, Tab-Titel und Branding bleiben unverändert.
 
 ## V166
 
