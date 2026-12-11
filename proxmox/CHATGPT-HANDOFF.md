@@ -1,6 +1,6 @@
 # ChatGPT-Handoff · Proxmox
 
-> Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen und Netzwerkadressen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.0.2.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
+> Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
 Stand: 04.12.2026
 
@@ -58,8 +58,8 @@ V176: Schutz-Kachel ersetzt die bisherige Speicher-Kachel: Fail2Ban-Dienst, SSH-
 
 ## Proxmox / Netzwerk
 
-- Proxmox/nginx: `192.0.2.100`
-- Home Assistant VM 101: `192.0.2.101`
+- Proxmox/nginx: `192.168.178.100`
+- Home Assistant VM 101: `192.168.178.101`
 - Paperless LXC 102
 - Pi-hole LXC 103
 - NetAlertX LXC 104
@@ -71,7 +71,7 @@ V176: Schutz-Kachel ersetzt die bisherige Speicher-Kachel: Fail2Ban-Dienst, SSH-
 - Vaultwarden LXC 110
 
 Home Assistant direkt:
-- `http://192.0.2.101:80/`
+- `http://192.168.178.101:80/`
 - getestet: HTTP 200
 
 Externer nginx läuft auf dem Proxmox-Host.
@@ -201,8 +201,8 @@ behoben.
 Uptime-Kuma-Backend laut bestehender Installation:
 
 ```text
-Proxmox/nginx 192.0.2.100:443
-  -> CT 105 192.0.2.105:443
+Proxmox/nginx 192.168.178.100:443
+  -> CT 105 192.168.178.105:443
   -> Uptime Kuma 127.0.0.1:3001 im CT
 ```
 
@@ -213,7 +213,7 @@ Diagnose:
 ```bash
 curl -vk --connect-timeout 5 --max-time 15 https://up.example.com/
 
-curl -kI --connect-timeout 5 --max-time 15 https://192.0.2.105/
+curl -kI --connect-timeout 5 --max-time 15 https://192.168.178.105/
 
 pct exec 105 -- bash -lc '
   echo "=== Listener ==="
