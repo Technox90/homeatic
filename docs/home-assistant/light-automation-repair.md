@@ -45,3 +45,31 @@ Lokaler Reparaturblock sichert die Automationsdatei mit Zeitstempel, prüft erwa
 5. Küchenziel bei verfügbarer und nicht verfügbarer Gruppe prüfen.
 6. 60/65/70-Minuten-Ablauf inklusive Benachrichtigung bei nicht erfolgreicher Abschaltung prüfen.
 7. PC-Nachlauf und Alarmvorrang prüfen; verbliebene Nachtabschaltungsziele separat integrieren.
+
+
+## Gesamt-Reparaturkit – Nachtrag 2026-12-11
+
+Status: lokal erstellt, **noch nicht auf der Zielinstanz installiert oder physisch abgenommen**. Die lokal zugeschnittene Implementierung enthält private Entitätszuordnungen und wird deshalb nicht veröffentlicht.
+
+### Licht und Nachtbetrieb
+
+- Flur und Küche: je 90 Sekunden zusammenhängende Abwesenheit; erneute Belegung unterbricht die Wartezeit. Expliziter State-Trigger bei 90 Sekunden ergänzt die periodische Prüfung.
+- Bestehende Bad-, WC-, PC- und Sicherheitsabschaltungen werden erhalten; die Sicherheitsabschaltung bleibt aktiviert.
+- Die bisher deaktivierte Nachtabschaltung wird mit der bestehenden PC-, Zeit-, Phasen- und Schutzlogik reaktiviert, jedoch werden die vorhandenen Schutzmakros zusätzlich auf eindeutig automatisch zugeordnete, verfügbare und unbelegte Schaltziele eingeschränkt. Nicht abgedeckte alte Dekorationsziele werden nicht ausgeschaltet. Eine vollständige Wiederherstellung sämtlicher historischer Nacht-Schaltziele ist damit ausdrücklich nicht gegeben.
+
+### Heizkörper und einzelner Schlafzimmerlüfter
+
+- Vier bestehende Heizkörper-/Fensterzuordnungen werden auf der Zielinstanz geprüft. Die bisherige zentrale Heizungsautomation wird durch vier raumbezogene Regeln ersetzt (bestehende zentrale ID für Schlafzimmer beibehalten, drei weitere IDs ergänzt).
+- Fenster nach 5 Sekunden offen: Betriebsart und Sollwert persistent speichern, Heizbetrieb AUS. Nach 30 Sekunden stabil geschlossen: vorherige Einstellung wiederherstellen; Speicher erst bei passender Zustandsrückmeldung löschen. Bei unbekanntem Fensterzustand keine automatische Wiederaufnahme.
+- Winterlicher Schlafzimmerzyklus ab Sonnenuntergang bis 08 Uhr: unter 19 °C Ziel 21 °C, ab 21 °C Zwischenziel 19 °C; höchstens 22 °C im Automatikbetrieb. Sommergrenze Mai–September 18 °C nur automatisch. Kein erzwungener Start eines bereits ausgeschalteten Thermostats. Andere winterliche Tado-Zeitpläne werden nicht durch feste Sollwerte ersetzt.
+- Nur der ausdrücklich festgelegte Schlafzimmerlüfter wird neu gekoppelt. Tatsächlicher Heizbetrieb über HVAC-Aktion bzw. vorhandenen Ventilsensor: EIN; Heizpause: AUS. Fenster offen erzwingt AUS. Fenster geschlossen: manuellen Zustand oder Heizbedarf berücksichtigen. Manueller Modus/Geschwindigkeit werden beim Fensterzyklus soweit rückgemeldet wiederhergestellt.
+- Je Heizkörper und Lüfter ein persistenter manueller Sperrhelfer (EIN = manuell, AUS = Automatik). Direkte zuordenbare Serviceaufrufe und beobachtete relevante externe Zustandsänderungen sperren die Automatik. Fensterschutz ist die ausdrücklich verlangte Ausnahme. Kurzzeitige Erwartungsprüfung (12 Sekunden) für verzögerte automatische Rückmeldungen. Unbeobachtbare redundante Befehle, Geräte ohne verlässlichen Kontext und gleichzeitige ununterscheidbare Bedienung sind nicht sicher erkennbar. Externe Zeitpläne können als manuell erkannt werden; explizite Sperrhelfer dienen der Freigabe.
+- Bei abweichenden Entitäten oder nicht unterstützter Konfigurationsstruktur Abbruch vor Änderungen. Andere mögliche Referenzen werden gemeldet statt ungeprüft überschrieben. Andere Lüfter-, Alarm- und Gesundheitsautomationen bleiben unverändert.
+
+### Bereitstellung und Test
+
+- Installationsskript für den lokalen Virtualisierungshost: Backup betroffener YAML-Dateien, atomare Änderungen, voller HA-Konfigurationscheck, automatischer Rollback bei dessen Fehler, Core-Neustart nach erfolgreicher Prüfung. Separater manueller Rollback und rein lesender Testmodus.
+- Beiliegendes Live-Diagnose-Template zeigt Geräte-/Sensorzustände, Sperrhelfer, Sollwerte, gespeicherte Fensterdaten und Automationsstatus. Bei nicht erreichbarer lokaler Live-API wird die Registry nur als Zuordnungsnachweis verwendet; sie ersetzt keine Live-Prüfung.
+- Lokale Prüfungen erfolgreich: Bash-/Python-Syntax, YAML-Rundlauf, Testtransformation von 15 auf 18 repräsentative Automationsdefinitionen (übermittelte Lichtdefinitionen plus synthetische Heizungs-/Lüfter-Fixtures), 570 Jinja-Templates syntaktisch geparst, sechs Package-Konfigurationsvarianten inklusive Wiederholung.
+- Simulierte Ablaufprüfungen erfolgreich: Schlafzimmer-Heizzyklus/Lüfter EIN, manuelle 24 °C und manuelles Lüfter AUS, Fenster AUS und Sollwertwiederherstellung, Rückkehr zur Automatik mit 22-°C-Grenze, unbekannter Fensterstatus, gespeicherter manueller Lüfterzustand, drei weitere Heizkörper ohne Lüftersteuerung, Flur/Küche 89/90-Sekunden-Grenze und Reset, Unterscheidung erwarteter Rückmeldung und externer Sollwertänderung.
+- Die Simulation verwendet einen isolierten Action-Runner, nicht eine echte HA-Instanz. Physische Schaltvorgänge, Integrationsverhalten, Wiederanlauf nach realem Neustart sowie Langzeittests bleiben offen. Keine realen Sensorzustände für Tests fälschen.
