@@ -9,10 +9,8 @@ Empfohlene Ablage:
 Beispiel:
 
 ```text
-192.0.2.100 pve.lan
-192.0.2.103 pihole.lan
+192.168.178.100 pve.lan
+192.168.178.103 pihole.lan
 ```
 
 Keine Passwörter, API-Tokens oder andere Secrets in dieses Repository committen.
-
-Die IP-Adressen sind reine Dokumentationsbeispiele (TEST-NET-1); für die eigene Installation ersetzen.
