@@ -2,7 +2,7 @@
 
 ## Stand: 2026-12-11
 
-Lokaler Reparaturentwurf, noch nicht in einer realen Home-Assistant-Instanz funktionsgeprüft. Keine private Konfiguration, eindeutigen Entitäts-/Gerätekennungen, Domains, Zugangsdaten oder Betriebsprotokolle veröffentlichen. Siehe PRIVACY.md.
+Die erste Reparatur wurde auf der Zielinstanz installiert: Konfigurationsprüfung und Core-Neustart erfolgreich, 36 auf 37 Automationen. Physische Abnahme noch offen. Der nachfolgende Küchen-Nachtrag ist noch nicht auf der Zielinstanz bestätigt. Keine private Konfiguration, eindeutigen Entitäts-/Gerätekennungen, Domains, Zugangsdaten oder Betriebsprotokolle veröffentlichen. Siehe PRIVACY.md.
 
 ## Fehlerbild und Ursachen
 
@@ -15,7 +15,7 @@ Lokaler Reparaturentwurf, noch nicht in einer realen Home-Assistant-Instanz funk
 ## Reparaturkonzept
 
 - Bestehende Automations-IDs und individuelle Helligkeitsprofile erhalten.
-- Flur: 90 Sekunden, Küche: 180 Sekunden, Bad: 300 Sekunden bestätigte Abwesenheit und Mindestlaufzeit. Diese Zeiten sind vorläufige Implementierungsentscheidungen.
+- Flur: 90 Sekunden, Küche: 90 Sekunden, Bad: 300 Sekunden bestätigte Abwesenheit und Mindestlaufzeit. Die Küchenzeit wurde auf ausdrücklichen Wunsch von 180 auf 90 Sekunden geändert; erneute Belegung unterbricht die Wartezeit. Ein zusätzlicher Zustandsauslöser bei 90 Sekunden durchgehender Abwesenheit ergänzt die periodische Prüfung. Die Freigabe der manuellen AUS-Sperre in der Küche verwendet ebenfalls 90 Sekunden. Der Nachtrag ist erst nach lokaler Installation und Funktionsprüfung als umgesetzt zu bewerten.
 - Badezimmer: Bademodus und geschlossene Tür schützen. WC: vorhandene Tür-/Belegungslogik erhalten; explizite manuelle Sperre nicht automatisch zurücksetzen.
 - Küchen-Ersatzziel nur bei nicht verfügbarem primärem Licht verwenden; tatsächliche Zielzuordnung vor Ort verifizieren.
 - Automatisches Einschalten registriert die Run-Kontext-ID in einem vorhandenen raumbezogenen Texthelfer. Automatisches Ausschalten nur bei nachweislich zugehörigem Lichtzustand. Externe Zustandsänderungen einschließlich Helligkeit/Farbe und direkte benutzerbezogene Licht-Serviceaufrufe entziehen die automatische Zuständigkeit.
