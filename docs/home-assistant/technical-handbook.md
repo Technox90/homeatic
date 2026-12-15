@@ -193,3 +193,31 @@ Separater UI-Bereich, keine Kopplung an Licht-/Heizungsaktionen. Letzter Screens
 ## 11. Bekannte Restarbeiten und Versionsdisziplin
 
 Keine Änderung an bestandener Flur-Bewegungslogik ohne neuen Befund. Offene Fehler nicht als erledigt markieren. Jede Änderung mit Datum, vorherigem SHA, betroffenen Automationen/Helfern, Grund, erwarteter Wirkung, realem Testergebnis und Rollback-Pfad dokumentieren. Vor jeder neuen Installation tatsächliche Konfiguration erfassen, lokale Vorschau prüfen, Backup erstellen, HA-Check durchführen. Kein Merge/Release ohne explizite Freigabe. Vollständiger privater Export ist Voraussetzung für eine lückenlose Einzelbeschreibung sämtlicher 41 Automationen; siehe [Inventur](inventory-and-recovery.md).
+
+## 12. Neue Betreiberanforderungen – 15.12.2026 (Sollstand, noch nicht installiert)
+
+Dieser Abschnitt hat für die nächste Revision Vorrang gegenüber widersprechenden historischen Zielwerten in den Abschnitten 3, 5 und 6. Er beschreibt Anforderungen, keine Änderung der Zielinstanz. Ungeklärte Einzelheiten vor der Umsetzung bestätigen. Die physisch bestandene normale Flursteuerung V2 bleibt bis zu einer gezielten Änderung erhalten.
+
+### Flur: Zweikanal-Leuchte
+
+Tuya-Deckenleuchte mit großem CCT-Panel (Warmweiß bis Kaltweiß) und umlaufendem RGB-LED-Streifen. Tagbetrieb: 100 % Warmweiß (exakter Kelvin-Wert noch zu bestätigen; bisher 2700 K als vorhandenes Warmweißprofil). Abendbetrieb: RGB-Reinweiß #FFFFFF. Ziel ist eine blendfreie Orientierung und sichere Sicht auf Tiere am Boden. Die bisherige Nachtgrenze von maximal 2 % ist Ausgangspunkt; ob ausschließlich der Ring leuchten soll und ob dessen Helligkeitswert ausreicht, muss bestätigt werden. Separat prüfen, ob die Integration Panel und Ring unabhängig schalten kann bzw. ob der Wechsel in den RGB-Modus das Panel tatsächlich abschaltet. Exakte Beginn-/Endzeit der Abendphase noch bestätigen. Normale 90-s-Abwesenheitsabschaltung und manueller Vorrang grundsätzlich beibehalten; separate PC-Orientierung benötigt definierte Priorität.
+
+### PC-Abschaltung: Orientierung für acht Minuten
+
+Anonymisierte Rollen PC A (erste genannte Person), PC B (zweite genannte Person). Unabhängige PC-Leistungssensoren; bisherige Schwellen >120 W bzw. <60 W mit 30 s stabiler AUS-Meldung sind Bestandswerte, tatsächliche Zustandsklassifikation vor Änderung prüfen.
+
+| Konstellation laut Betreiber | Einschaltziele | Bett-LED-Bereich | Dauer |
+|---|---|---|---|
+| PC A wird ausgeschaltet, PC B ist nicht an | Flur, Bad, Bett | letzte 40 % | 8 min |
+| PC B wird ausgeschaltet, PC A war nicht an | Schrank, Flur, Bad, Bett | erste 60 % | 8 min |
+| Beide PCs an (wörtliche Vorgabe; tatsächlicher Auslösezeitpunkt noch offen) | Schrank, Flur, Bad, Bett | gesamtes Bett als naheliegende Interpretation, noch bestätigen | 8 min |
+
+Zu klären: gemeinsamer Fall bei Abschalten des letzten PCs nach gemeinsamem Betrieb oder bereits bei beiden laufenden PCs; Erkennung einer gemeinsamen Nutzungssitzung trotz zeitversetztem Herunterfahren; Beginn und Verlängerung der 480-s-Frist; Verhalten bei erneutem PC-Start, Anwesenheit nach Ablauf und manueller Bedienung; individuelle Lichtprofile für Bad, Schrank und Bett; physische Segmentorientierung und tatsächliche LED-Anzahl. Keine Segmentgrenzen raten. Bestehende eigenständige PC-/Bett-/Nachtregeln auf Konflikte prüfen; keine doppelten Timer oder konkurrierenden Einschaltaktionen. Alarmvorrang erhalten.
+
+### Schlafzimmer: Abend-Heizregelung und leiser Umluftbetrieb
+
+Neue Temperaturvorgabe: abends bis maximal 23,00 °C heizen und halten; bisheriger automatischer Höchstwert 22 °C ist als alter Sollstand zu kennzeichnen. Klären, ob 23 °C der feste Abendsollwert ist oder nur die Obergrenze einer niedrigeren Regeltemperatur, welcher Sensor die Regelgröße bildet, wann Abendbetrieb endet und welcher Sollwert anschließend gilt. Fenster- und manuellen Schutz erhalten. Kein Dauerheizen unabhängig vom gemessenen Bedarf.
+
+Einziger gekoppelter Xiaomi-Ventilator (Gerätefamilie p45): während tatsächlichen Heizbetriebs Gebläsestufe 1, akustische Signale AUS, Oszillation AUS. Bei Heizpause und geöffnetem Fenster AUS wie bisher, manuellen Vorrang beachten. Vor Umsetzung verfügbare Entitäten, Presets und exakte Abbildung der Stufe 1 prüfen; nicht blind Prozentwerte oder Gerätebefehle raten. Bei Tests Geräusch, Schwenkfunktion, tatsächliche Stufe und Wiederherstellung manueller Einstellungen getrennt abnehmen.
+
+Status: Anforderungen erfasst, Detailentscheidungen ausstehend; keine Automation geändert, kein Core-Neustart, kein Release.
