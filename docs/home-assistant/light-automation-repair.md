@@ -1,5 +1,7 @@
 # Home Assistant – Lichtautomation und manueller Vorrang
 
+> **Aktueller Einstieg (15.12.2026):** Diese Datei ist die chronologische Reparaturhistorie; ältere Regeln wurden teilweise durch V2 abgelöst. Maßgeblich für den rekonstruierten aktuellen Sollzustand sind das [technische Handbuch](technical-handbook.md) und die [Inventur, Abhängigkeiten und Wiederherstellung](inventory-and-recovery.md). Vollständiger aktueller YAML-Export und offene physische Tests bleiben ausdrücklich ausstehend.
+
 ## Stand: 2026-12-11
 
 Die erste Reparatur wurde auf der Zielinstanz installiert: Konfigurationsprüfung und Core-Neustart erfolgreich, 36 auf 37 Automationen. Physische Abnahme noch offen. Der nachfolgende Küchen-Nachtrag ist noch nicht auf der Zielinstanz bestätigt. Keine private Konfiguration, eindeutigen Entitäts-/Gerätekennungen, Domains, Zugangsdaten oder Betriebsprotokolle veröffentlichen. Siehe PRIVACY.md.
@@ -132,3 +134,7 @@ Betreiber meldet erfolgreichen Konfigurationscheck, Backup, 40 auf 41 Automation
 ### 2026-12-13: Erneute physische Abnahme Flur-Nachtbetrieb
 
 Der Betreiber bestätigt alle sechs praktischen Prüfungen nach Installation V2: manuelles Ausschalten, Freimeldung des Bewegungsmelders, automatisches Wiedereinschalten bei erneuter Belegung, maximal 2 % Helligkeit, RGB-Reinweiß und Abschaltung nach 90 Sekunden Abwesenheit. Flur-Nachtbetrieb im normalen Bewegungszyklus bestanden. PC-Orientierung als eigenständiger Auslöser, Langzeitschutz und Alarmvorrang nicht separat geprüft. Live-Ausgabe bestätigt zusätzlich leeren Schlafzimmer-Fensterspeicher, freigegebenen manuellen Heizungshelfer, ausgeschalteten Lüfter bei Heizpause, initialisierte elf Lichtlimit-Helfer, aktives Ursachenprotokoll sowie alle zwölf WLED-Sync-Schalter aus. Verdächtige zeitgleiche WLED-Schaltungen im übermittelten Protokoll lagen vor Deaktivierung der letzten Sender; ursächlicher Zusammenhang nicht nachgewiesen. Keine privaten Betriebswerte veröffentlicht. Keine weitere Konfigurationsänderung für den bestandenen Flurtest.
+
+### 2026-12-15: Konsolidierte technische Dokumentation
+
+Ergänzt wurden das technische Handbuch (Prioritäten, Raumlogik, exakte V2-Schutzbedingungen, Helferformate, Tado-/WLED-Verhalten, Dashboard, Ablaufdiagramme und Abnahmematrix) sowie ein quellenbezogener Automationskatalog mit Konfliktmatrix, privatem Inventur-Export, Wiederherstellungsverfahren und verbindlichem Dokumentationsstandard. Grundlage sind die zuletzt vorliegenden Konfigurationsauszüge und Installationsskripte; eine vollständige aktuelle Definition aller 41 Automationen ist weiterhin nicht verfügbar. Fehlende Details sind einzeln gekennzeichnet. Keine privaten Daten, kein Merge und kein Release.
