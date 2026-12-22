@@ -15,6 +15,7 @@ Modularer Komplett-Installer für Proxmox VE.
 - Leistungskachel und Browser-Tab addieren die frische, separat erfasste NVIDIA-GPU-Leistung zum CPU-Package und DRAM (Teilmessung). CPU-Kerne/Uncore werden nicht zusätzlich zum Package gezählt. Liegt eine IPMI/DCMI-Gesamtmessung vor, bleibt sie unverändert. GPU-Watt werden separat angezeigt; unklare oder alte GPU-Messwerte werden nicht addiert. Der 15-Minuten-Verlauf trennt Messungen unterschiedlicher Sensor-Kombinationen.
 - Installer und verwaltetes Dashboard-Update patchen den vorhandenen Collector gezielt, prüfen die Syntax und sichern die Originaldateien. Logos, Favicon, Einstellungen und Messhistorie werden nicht ersetzt.
 - Nach dem ersten Update von einem älteren Updater gegebenenfalls das verwaltete Update erneut ausführen, damit das neu installierte Updater-Werkzeug auch den bestehenden Collector aktualisiert.
+- Download-Pins werden im PR am getesteten Merge-Stand und vor Veröffentlichung weiterhin streng auf main geprüft. Für neue Pins den PR mit Merge-Commit übernehmen (kein Squash/Rebase), damit die gepinnten Commits dauerhaft erreichbar bleiben.
 - Regressionstests: `python3 proxmox/tests/test-hardware-telemetry.py`, `node dashboard/tests/hardware-telemetry.test.js` sowie die vorhandenen Dashboard- und Ping-Tests.
 
 ## V193 · Ping-Ziele untereinander mit Verlaufsgraph

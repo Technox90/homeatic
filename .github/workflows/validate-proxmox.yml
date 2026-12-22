@@ -69,6 +69,7 @@ jobs:
           grep -q '^root_disk_health_v186$' proxmox/proxmox.sh
           grep -q 'prune_keep_newest_v186 "$DIAGNOSE_ROOT" "apt-no-subscription-" 9' proxmox/proxmox.sh
           python3 proxmox/check-pins.py
+          python3 proxmox/tests/test-check-pins.py
 
       - name: V183 IPv6 offline and installer integration checks
         run: |

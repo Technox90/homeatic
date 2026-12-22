@@ -11,10 +11,14 @@ Stand mit dem Arbeitsstand und listet Abweichungen auf.
 
 Zusätzlich wird geprüft, dass jeder Pin auf einen Commit von main zeigt.
 Ein Pin auf einen Neben-Branch oder einen losen Commit funktioniert nur, bis
-der Branch gelöscht oder der Commit von GitHub aufgeräumt wird.
+der Branch gelöscht oder der Commit von GitHub aufgeräumt wird. In GitHub-PR-CI
+wird der synthetische Merge-Commit geprüft, damit Pins aus demselben PR
+validiert werden können. Beim Merge müssen die Commits erhalten bleiben;
+die Prüfung auf main vor Veröffentlichung bleibt zwingend.
 
 Benötigt die vollständige Historie (in der CI: fetch-depth 0).
 """
+import os
 import pathlib
 import re
 import subprocess
@@ -63,6 +67,16 @@ def main():
     unsafe = 0
     main_ref = next((ref for ref in ("origin/main", "main")
                      if git("rev-parse", "--verify", "--quiet", ref).returncode == 0), None)
+    # A PR is checked at GitHub's synthetic merge commit, not at its head.
+    # Require the checked-out merge ref and verify it contains main. This permits
+    # a pinned commit in the same PR, but never a loose or unrelated branch commit.
+    # Push CI still requires every pin on main; squash/rebase breaks new pins
+    # and therefore cannot publish a release.
+    tested_ref = main_ref
+    if (main_ref and os.environ.get("GITHUB_EVENT_NAME") == "pull_request"
+            and re.fullmatch(r"refs/pull/\d+/merge", os.environ.get("GITHUB_REF", ""))
+            and git("merge-base", "--is-ancestor", main_ref, "HEAD").returncode == 0):
+        tested_ref = "HEAD"
     for label, holder, pattern, files in PINS:
         text = (SRC / holder).read_text(encoding="utf-8")
         match = re.search(pattern, text)
@@ -78,8 +92,8 @@ def main():
             print(f"[GEFAHR] {label}: Commit {sha[:12]} ist in keinem Branch/Tag enthalten")
             unsafe += 1
             continue
-        if main_ref and git("merge-base", "--is-ancestor", sha, main_ref).returncode != 0:
-            print(f"[GEFAHR] {label}: Commit {sha[:12]} liegt nicht auf main "
+        if tested_ref and git("merge-base", "--is-ancestor", sha, tested_ref).returncode != 0:
+            print(f"[GEFAHR] {label}: Commit {sha[:12]} liegt nicht im geprüften main-/Merge-Stand "
                   "(hängt nur an einem Neben-Branch; Löschen des Branches bricht Downloads)")
             unsafe += 1
         if files is None:
