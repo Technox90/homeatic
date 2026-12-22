@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V193
+# PROXMOX MODULARER KOMPLETT-INSTALLER V194
 # =============================================================================
 # HINWEIS: Diese Datei wird erzeugt. Quellen: proxmox/src/installer/
 #          Änderungen dort vornehmen, dann: python3 proxmox/build.py
@@ -1140,8 +1140,8 @@ run_install_step() {
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V193"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V193"
+TUI_TITLE="PROXMOX INSTALLER V194"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V194"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then
@@ -2055,7 +2055,7 @@ tui_main_menu() {
             result="$(
                 whiptail \
                     --backtitle "$TUI_BACKTITLE" \
-                    --title "HAUPTMENÜ · V193" \
+                    --title "HAUPTMENÜ · V194" \
                     --ok-button "Öffnen" \
                     --cancel-button "Beenden" \
                     --menu "${status}\n\nBereich auswählen" \
@@ -6457,7 +6457,7 @@ fi
 # V146: Der Auto-Updater wird nicht mehr doppelt im Master-Installer gepflegt.
 # Die kanonische, separat getestete Version wird unten aus proxmox/tools installiert.
 
-TOOLS_REF="a67fde582a949654d0f867fa386be1bb27017f3f"
+TOOLS_REF="6b6cacb22a6025c08f8e0501eb1cce6dcf2bb7cd"
 TOOLS_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${TOOLS_REF}/proxmox/tools"
 TOOLS_CACHE="/home/downloads/proxmox/tools/${TOOLS_REF}"
 
@@ -9034,7 +9034,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V193",
+    "installer_version": "V194",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),
@@ -9511,7 +9511,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V193 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER V194 · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"
@@ -13002,7 +13002,7 @@ verify_web_v107() {
 # Die komplette Dashboard-Logik liegt nicht mehr im Master-Installer.
 # Sie wird über einen unveränderlichen Git-Commit in /home/downloads gecacht
 # und anschließend mit source in den aktuellen Installer-Kontext eingebunden.
-PROXMOX_MODULE_REF="f3719494fe7c937b738612eadb2ad7ec2aa44e73"
+PROXMOX_MODULE_REF="31ccdec42c3145b5fd923c688a0490905c76c2b8"
 PROXMOX_MODULE_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${PROXMOX_MODULE_REF}/proxmox/modules"
 
 load_proxmox_module_v140() {
@@ -21640,7 +21640,12 @@ def download(path): return mod.request(mod.RAW+ref+"/"+path)
 index=mod.DASH/"index.html"
 css=download("dashboard/branding-v154.css").decode()
 js=download("dashboard/branding-v154.js").decode()
-mod.replace_files([(index,mod.dashboard_payload(index.read_text(),css,js).encode())],"dashboard-v181")
+collector=mod.DASH.parent/"collector.py"
+mod.safe_file(collector)
+mod.replace_files([
+    (index,mod.dashboard_payload(index.read_text(),css,js).encode()),
+    (collector,mod.patch_dashboard_collector(collector.read_text()).encode()),
+],"dashboard-v181")
 mod.install_dashboard_ping(download)
 PVE_DASHBOARD_V181
     fi

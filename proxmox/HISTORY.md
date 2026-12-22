@@ -2,13 +2,22 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-> **Aktueller Stand: V193 · 04.12.2026**  
+> **Aktueller Stand: V194 · 22.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+22.12.2026 – V194 · GPU-Leistung, SMART und Schutzstatus
+-------------------------------------------------------
+- GPU-Temperatur und Auslastung werden bei erkannter Hardware dynamisch angezeigt; Nouveau-Hwmon, NVIDIA-SMI und vorhandene AMD-Sensoren werden verwendet. Ohne GPU bleibt das Layout unverändert.
+- Leistungskachel und Browser-Tab addieren den separat erfassten NVIDIA-Verbrauch zu CPU und DRAM. Keine Doppelzählung bei IPMI-Gesamtmessung, keine Addition unklarer oder veralteter Sensorwerte; die Summe bleibt als Teilmessung gekennzeichnet.
+- SSD-Kapazitätswarnungen, SMART-Gesundheit und Restlebensdauer sind getrennt. NVMe und eindeutig validiertes Crucial/Micron-Attribut 202 werden unterstützt.
+- Fail2Ban-Rahmen: Grün bei vollständigem Schutz ohne aktive Sperren, Gelb bei aktiven Sperren, Rot bei bestätigtem Ausfall, neutral bei unbekanntem Status. Die alte Prozent-Schwellenlogik beeinflusst diese Karte nicht.
+- Verwaltetes Update sichert lokale Dateien, patcht den vorhandenen Collector gezielt und erhält Logos, Einstellungen und Messhistorie. Keine automatische Treiberinstallation und kein Host-Neustart. Bei älteren Updatern gegebenenfalls den normalen Updatebefehl zweimal ausführen.
+- Tests: Browser-Tab, GPU/SMART, Schutzrahmen, Verlauf, Ping und Installer-Syntax lokal geprüft; GitHub-CI validiert den Release vor Veröffentlichung.
 
 04.12.2026 – V193 · Ping-Ziele untereinander mit Verlaufsgraph
 --------------------------------------------------------

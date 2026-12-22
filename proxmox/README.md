@@ -4,7 +4,18 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V193 · 04.12.2026**
+**Installationskandidat: V194 · 22.12.2026**
+
+## V194 · GPU-Telemetrie und SMART-Gesundheit
+
+- Bei erkannter Grafikhardware erscheint unter der CPU-Temperatur die GPU-Temperatur. Rechts daneben steht die GPU-Auslastung groß mit eigenem Balken. Ohne GPU bleibt die Karte unverändert. Fehlende Messwerte werden als n/v angezeigt, gemessene 0 % bleiben gültig.
+- Nouveau-Temperatur wird im vorhandenen CPU/GPU/SSD-Verlauf aufgenommen. NVIDIA-SMI und AMD bleiben unterstützt; vorhandene Lüfter-, VRAM- und Leistungswerte und Treiberinformationen erscheinen im Tooltip. Kein automatischer Grafiktreiberwechsel und keine Änderung von PCI-Passthrough.
+- SMART-Gesundheit und SSD-Lebensdauer werden getrennt von der Speicherbelegung angezeigt; bei bestätigter Kapazitätswarnung bleibt die Warnfarbe aktiv. Unterstützte Lebensdauerwerte: NVMe und eindeutig validiertes Crucial/Micron-Attribut 202.
+- Fail2Ban-Rahmen werden ausschließlich anhand der Schutzdaten bewertet: Grün bei vollständigem Schutz ohne aktive Sperre, Gelb bei aktiven Sperren, Rot bei bestätigtem Ausfall oder unvollständigem Schutz und neutral bei unbekanntem Status. Historische Fehlversuche oder die Root-Belegung lösen keinen roten Schutzrahmen aus. Der SMART-Abruf enthält die Geräteidentifikation zur sicheren Herstellerzuordnung.
+- Leistungskachel und Browser-Tab addieren die frische, separat erfasste NVIDIA-GPU-Leistung zum CPU-Package und DRAM (Teilmessung). CPU-Kerne/Uncore werden nicht zusätzlich zum Package gezählt. Liegt eine IPMI/DCMI-Gesamtmessung vor, bleibt sie unverändert. GPU-Watt werden separat angezeigt; unklare oder alte GPU-Messwerte werden nicht addiert. Der 15-Minuten-Verlauf trennt Messungen unterschiedlicher Sensor-Kombinationen.
+- Installer und verwaltetes Dashboard-Update patchen den vorhandenen Collector gezielt, prüfen die Syntax und sichern die Originaldateien. Logos, Favicon, Einstellungen und Messhistorie werden nicht ersetzt.
+- Nach dem ersten Update von einem älteren Updater gegebenenfalls das verwaltete Update erneut ausführen, damit das neu installierte Updater-Werkzeug auch den bestehenden Collector aktualisiert.
+- Regressionstests: `python3 proxmox/tests/test-hardware-telemetry.py`, `node dashboard/tests/hardware-telemetry.test.js` sowie die vorhandenen Dashboard- und Ping-Tests.
 
 ## V193 · Ping-Ziele untereinander mit Verlaufsgraph
 
@@ -470,6 +481,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V194 · GPU-Leistung, SMART und Schutzstatus
+
+- GPU-Anzeige mit Temperatur und Auslastung; NVIDIA-Leistung wird ohne Doppelzählung zur Teilmessung addiert. SSD-Lebensdauer und Fail2Ban-Rahmen korrigiert.
+
 ### V193 · Ping-Ziele untereinander mit Verlaufsgraph
 
 - Netzwerk-Karte: drei Ping-Ziele untereinander mit 30-Minuten-Verlaufsgraph.
@@ -485,9 +500,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
 
 - Verlauf: klare Titel/Legenden, Symbole mit Erklärung (abschaltbar), keine Dopplungen, Skalierung je Messgröße, Beschriftung nicht mehr abgeschnitten.
-
-### V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
-
-- `proxmox-backup-jetzt` beendet sich nach dem Backup selbst; nächtliches Host-Backup (u. a. Uptime-Kuma-Daten) um 01:15.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

@@ -130,7 +130,7 @@ Dokumentation:
 - [Proxmox Installer README](../proxmox/README.md)
 - [Versionshistorie](../proxmox/HISTORY.md)
 
-## GPU- und SSD-Hardwaretelemetrie (nächstes Update)
+## V194 · GPU- und SSD-Hardwaretelemetrie
 
 - Bei erkannter Grafikhardware zeigt die CPU/RAM-Karte die GPU-Temperatur direkt unter der CPU-Temperatur; rechts daneben steht die GPU-Auslastung groß mit eigenem Balken über die beiden Spalten Board und SSD. Ohne GPU bleibt das Layout unverändert. Unbekannte Werte werden als n/v dargestellt, gemessene 0 % bleiben gültig.
 - Nouveau-Temperatur wird im bestehenden Verlaufsdiagramm erfasst; NVIDIA-SMI und AMD bleiben unterstützt. Modell, Treiber und vorhandene Lüfter-, VRAM- und Leistungswerte stehen im Tooltip der GPU-Zeilen. PCI-Passthrough-Geräte können erkannt werden, ihre Gast-Telemetrie wird nicht erfunden.
