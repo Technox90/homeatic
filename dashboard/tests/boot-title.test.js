@@ -26,3 +26,23 @@ assert.equal(render(undefined,"Dashboard EXAMPLE"),"EXAMPLE");
 assert.equal(render(undefined,"PVE Hardware Monitor","Dashboard EXAMPLE"),"EXAMPLE");
 assert.equal(render("Dashboard",""),"");
 console.log("Boot title regression tests passed");
+
+// The legacy view must clear stale percentage frames and leave managed cards alone.
+{
+ const classes=new Set();
+ const classList={add(...x){x.forEach(v=>classes.add(v))},remove(...x){x.forEach(v=>classes.delete(v))},
+   contains(x){return classes.has(x)},toggle(x,on){on?classes.add(x):classes.delete(x)}};
+ const card={classList}, el={textContent:'95,9 %',closest(){return card},classList:{add(){},remove(){}}};
+ let update;
+ class MutationObserver {constructor(fn){update=fn} observe(){}}
+ const document={readyState:'complete',documentElement:{classList:{add(){}}},getElementById(id){return id==='disk'?el:null},querySelectorAll(){return []}};
+ const window={PROXMOX_DASHBOARD_VIEW:'live',matchMedia(){return {matches:true}},MutationObserver};
+ vm.runInNewContext(source,{document,window,MutationObserver});
+ assert.equal(classes.has('view-critical'),true);
+ el.textContent='Aktiv';update();
+ assert.equal(classes.has('view-critical'),false);
+ classList.add('v194ManagedFrame','view-alert','view-critical');
+ el.textContent='95,9 %';update();
+ assert.equal(classes.has('view-critical'),false);
+ assert.equal(classes.has('view-alert'),false);
+}

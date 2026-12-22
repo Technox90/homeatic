@@ -77,7 +77,7 @@ function decimalTransferRate(v){
      tip:'Belegung des Arbeitsspeichers (RAM) und des Proxmox-Systemlaufwerks in Prozent. Linux nutzt freien RAM auch als Cache; entscheidend ist ein dauerhafter Anstieg.'},
    cPower:{title:'Stromverbrauch',icon:'power',scale:'watts',hideZero:true,
      labels:{'System':'Gesamtserver (IPMI)','CPU Package':'CPU gesamt','Cores':'CPU-Kerne','DRAM':'Arbeitsspeicher','GPU':'Grafikkarte'},
-     tip:'Leistungsaufnahme in Watt. Gesamtserver: Messung über IPMI/Netzteil, falls vorhanden. CPU gesamt, CPU-Kerne und Arbeitsspeicher: Intel-RAPL-Messung des Prozessors. Quellen ohne Messwert werden ausgeblendet.'},
+     tip:'Leistungsaufnahme in Watt. Gesamtserver: Messung über IPMI/Netzteil, falls vorhanden. CPU gesamt, CPU-Kerne und Arbeitsspeicher: Intel-RAPL-Messung des Prozessors. Grafikkarten-Leistung wird separat angezeigt. Quellen ohne Messwert werden ausgeblendet.'},
    cNet:{title:'Netzwerk-Durchsatz',icon:'network',scale:'rate',
      labels:{'Download':'Empfangen','Upload':'Gesendet'},
      tip:'Datenmenge pro Sekunde über das Netzwerk des Hosts: Empfangen (Download) und Gesendet (Upload).'},
@@ -325,20 +325,27 @@ function decimalTransferRate(v){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',historyTick);else historyTick();
  window.setInterval(historyTick,2000);
  window.addEventListener('storage',e=>{if(e.key===historyPrefsKey){historyPrefs={...historyDefaults,...(readLocal(historyPrefsKey,{})||{})};document.querySelectorAll('[data-v190-pref]').forEach(i=>{i.checked=!!historyPrefs[i.dataset.v190Pref]});saveHistoryPrefs()}});
-function localHostPower(d){
+function localHostPower(d,sample=lastPing,now=Date.now()){
   const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
-  if(valid(d.system_power_w))return {value:d.system_power_w,total:true,label:'Gesamtserver via IPMI/DCMI'};
+  // PCI-bound NVIDIA telemetry from the host ping service identifies a separate
+  // graphics card; the collector's generic gpu_power_w alone does not.
+  const age=now-Date.parse(sample?.gpu_checked||'');
+  const g=Number.isFinite(age)&&age>=0&&age<=90000?sample?.gpu:null;
+  const gpu=g?.driver==='nvidia'&&valid(g.power_w)&&g.power_w<=2000?g.power_w:null;
+  const gpuName=Number.isSafeInteger(g?.count)&&g.count>1?'GPU (1 von '+g.count+')':'GPU';
+  // IPMI/DCMI measures the complete server: never add component readings to it.
+  if(valid(d.system_power_w))return {value:d.system_power_w,total:true,label:'Gesamtserver via IPMI/DCMI',basis:'IPMI',gpu,gpuName,parts:[]};
   const parts=[];
   if(valid(d.cpu_power_w))parts.push(['CPU-Package',d.cpu_power_w]);
   else if(valid(d.cpu_core_power_w))parts.push(['CPU-Kerne',d.cpu_core_power_w]);
   else if(valid(d.uncore_power_w))parts.push(['Uncore',d.uncore_power_w]);
   // This collector exposes the separate Intel RAPL DRAM domain.
   if(valid(d.dram_power_w))parts.push(['DRAM',d.dram_power_w]);
-  // gpu_power_w may represent an integrated GPU. Never add an ambiguous
-  // GPU reading to CPU/RAPL measurements without independent provenance.
-  if(!parts.length&&valid(d.gpu_power_w))parts.push(['GPU',d.gpu_power_w]);
-  if(!parts.length)return {value:null,total:false,label:'Keine lokale Watt-Messquelle verfügbar'};
-  return {value:parts.reduce((sum,p)=>sum+p[1],0),total:false,label:'Teilmessung: '+parts.map(p=>p[0]).join(' + ')+' · Gesamtverbrauch nicht messbar'};
+  if(gpu!==null)parts.push([gpuName,gpu]);
+  else if(!parts.length&&valid(d.gpu_power_w))parts.push(['GPU (nicht zugeordnet)',d.gpu_power_w]);
+  if(!parts.length)return {value:null,total:false,label:'Keine lokale Watt-Messquelle verfügbar',basis:'',gpu,gpuName,parts:[]};
+  const basis=parts.map(p=>p[0]).join(' + ');
+  return {value:parts.reduce((sum,p)=>sum+p[1],0),total:false,label:'Teilmessung: '+basis+' · Gesamtverbrauch nicht messbar',basis,gpu,gpuName,parts};
 }
 if(typeof bestPower==='function'){
   bestPower=function(d){
@@ -354,7 +361,8 @@ function buildTabFrames(mode,now=Date.now()){
   const selected=tabSettings[mode];
   const frames=[];
   if(selected.includes('name'))frames.push(tabName);
-  const d=tabMetrics&&now-tabMetricsTime<120000?tabMetrics:{};
+  const metricsFresh=tabMetrics&&now-tabMetricsTime<120000;
+  const d=metricsFresh?tabMetrics:{};
   const usage=[];
   for(const [key,field,label] of [['cpu','cpu_percent','CPU'],['ram','ram_percent','RAM']]){
     if(!selected.includes(key))continue;
@@ -363,7 +371,7 @@ function buildTabFrames(mode,now=Date.now()){
   }
   if(usage.length)frames.push(usage.join(' | '));
   if(selected.includes('power')){
-    const p=localHostPower(d);
+    const p=localHostPower(d,metricsFresh?lastPing:null,now);
     const value=tabNumber(p.value,2);
     if(value!==null)frames.push('Leistung '+value+' W');
   }
@@ -446,12 +454,16 @@ function v176SecuritySummary(sample,now=Date.now()){
 }
 function v176RenderSecurity(){
  const s=v176SecuritySummary(lastPing),card=v174Card('disk','Schutz · Fail2Ban','shield');if(!card)return;
- const color=s.state==='active'?vp.green:s.state==='inactive'?vp.red:s.state==='partial'?vp.amber:vp.muted;
+ const color=s.state==='active'?vp.green:s.state==='inactive'?vp.red:s.state==='partial'?vp.red:vp.muted;
  v175Set('disk',s.label,color);
  const rows=s.rows.map(j=>v175Row(j.name==='sshd'?'SSH':'Proxmox HTTPS',!j.ok||!j.actionsKnown?'n/v':j.nftables?'Aktiv':'Nicht geschützt',!j.ok||!j.actionsKnown?vp.muted:j.nftables?vp.green:vp.red));
  if(s.rows.length)rows.push(v175Row('IP-Sperren (aktiv)',s.banned===null?'n/v':String(s.banned),s.banned>0?vp.amber:s.banned===0?vp.green:vp.muted),v175Row('Fehlversuche (seit Start)',s.failed===null?'n/v':String(s.failed)),v175Row('Pushover-Aktion',s.state==='unknown'?'n/v':s.pushover?'Konfiguriert':'Nicht vollständig',s.state==='unknown'?vp.muted:s.pushover?vp.green:vp.amber));
  else rows.push(v174Line(s.state==='inactive'?'Fail2Ban-Dienst nicht aktiv':'Keine aktuellen Schutzdaten'));
- v174Sub('diskSub',...rows);v174Frame(card,s.state==='inactive'?2:s.state==='partial'||s.state==='active'&&s.banned>0?1:0);
+ v174Sub('diskSub',...rows);
+ // A successful ban is not a protection failure. Stale/unknown data is never green.
+ const severity=s.state==='inactive'||s.state==='partial'?2:s.state==='active'&&s.banned>0?1:0;
+ v174Frame(card,severity);
+ card.classList.toggle('v194ProtectionOk',warnPrefs.frames&&s.state==='active'&&s.banned===0);
 }
 function v175Percent(v){return v174Valid(v)?v.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %':'n/v'}
 function v175Ratio(v,max){return v174Valid(v)&&v174Valid(max)&&max>0?Math.max(0,Math.min(100,v/max*100)):null}
@@ -460,15 +472,48 @@ function v175Bar(value,color,track){const e=document.createElement('div');e.clas
 function v175Set(id,text,color){const e=document.getElementById(id);if(e){e.textContent=text;e.classList.add('v174Color');if(color)e.style.color=color}}
 function v175NetRate(v){return v174Valid(v)?warnPrefs.netUnit==='mbit'?(v*8/1000000).toLocaleString('de-DE',{maximumFractionDigits:2})+' Mbit/s':decimalTransferRate(v):'n/v'}
 let v175PowerHistory=[],v175LastPower=0,v175Ups=null;
-function v175PowerGraph(d){const p=localHostPower(d);if(lastMetricsAt!==v175LastPower){v175LastPower=lastMetricsAt;if(v174Valid(p.value))v175PowerHistory.push({v:p.value,t:lastMetricsAt,total:p.total});v175PowerHistory=v175PowerHistory.filter(x=>Date.now()-x.t<=900000).slice(-120)}const rows=v175PowerHistory.filter(x=>x.total===p.total);const c=v174Card('power','Leistung','cpu');if(!c)return;v175Set('power',v174Valid(p.value)?p.value.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' W':'n/v',vp.white);const detail=v174Line(p.label);if(rows.length<2){v174Sub('powerSub',detail);return}const min=Math.min(...rows.map(x=>x.v)),max=Math.max(...rows.map(x=>x.v));const graph=document.createElementNS('http://www.w3.org/2000/svg','svg');graph.setAttribute('viewBox','0 0 240 24');graph.setAttribute('preserveAspectRatio','none');graph.classList.add('v175Graph');const path=document.createElementNS(graph.namespaceURI,'polyline');path.setAttribute('points',rows.map((x,i)=>(i/(rows.length-1)*240)+','+(22-(x.v-min)/(max-min||1)*20)).join(' '));path.setAttribute('fill','none');path.setAttribute('stroke','#60A5FA');path.setAttribute('stroke-width','1.5');graph.append(path);v174Sub('powerSub',detail,graph,v175Row('Min. / Max. (15 Min.)',min.toFixed(1).replace('.',',')+' / '+max.toFixed(1).replace('.',',')+' W'))}
+function v175PowerGraph(d){
+ const p=localHostPower(d), watt=v=>v.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' W';
+ if(lastMetricsAt!==v175LastPower){
+  v175LastPower=lastMetricsAt;
+  if(v174Valid(p.value))v175PowerHistory.push({v:p.value,t:lastMetricsAt,basis:p.basis});
+  v175PowerHistory=v175PowerHistory.filter(x=>Date.now()-x.t<=900000).slice(-120);
+ }
+ // Do not mix samples taken with different sets of power sensors.
+ const rows=v175PowerHistory.filter(x=>x.basis===p.basis);
+ const c=v174Card('power','Leistung','cpu');if(!c)return;
+ v175Set('power',v174Valid(p.value)?watt(p.value):'n/v',vp.white);
+ const details=[v174Line(p.label)];
+ if(p.gpu!==null){
+  const breakdown=p.total?[[p.gpuName,p.gpu]]:p.parts;
+  for(const [name,value] of breakdown)details.push(v175Row(name==='CPU-Package'?'CPU gesamt':name==='DRAM'?'Arbeitsspeicher':name,watt(value)));
+ }
+ if(rows.length<2){v174Sub('powerSub',...details);return}
+ const min=Math.min(...rows.map(x=>x.v)),max=Math.max(...rows.map(x=>x.v));
+ const graph=document.createElementNS('http://www.w3.org/2000/svg','svg');
+ graph.setAttribute('viewBox','0 0 240 24');graph.setAttribute('preserveAspectRatio','none');graph.classList.add('v175Graph');
+ const path=document.createElementNS(graph.namespaceURI,'polyline');
+ path.setAttribute('points',rows.map((x,i)=>(i/(rows.length-1)*240)+','+(22-(x.v-min)/(max-min||1)*20)).join(' '));
+ path.setAttribute('fill','none');path.setAttribute('stroke','#60A5FA');path.setAttribute('stroke-width','1.5');graph.append(path);
+ v174Sub('powerSub',...details,graph,v175Row('Min. / Max. (15 Min.)',min.toFixed(1).replace('.',',')+' / '+max.toFixed(1).replace('.',',')+' W'));
+}
 function v175RenderUps(){const u=v175Ups;if(!u?.ok)return;const card=document.getElementById('upsCard'),sub=document.getElementById('upsSub'),meter=document.getElementById('upsMeter');if(!card||!sub)return;const charge=u.battery_charge_pct==null?null:Number(u.battery_charge_pct),load=u.load_pct==null?null:Number(u.load_pct),runtime=u.runtime_remaining_min==null?null:Number(u.runtime_remaining_min);const color=v174Valid(charge)?v174Color(charge,[[15,vp.red],[30,vp.amber],[40,vp.green]]):vp.muted;if(meter){meter.style.background=color;meter.parentElement.hidden=!warnPrefs.bars}v175Set('upsValue',v175Percent(charge),color);const source=typeof upsSourceText==='function'?upsSourceText(u.power_source):String(u.power_source||'n/v');sub.replaceChildren(v175Row('Quelle',source),v175Row('Auslastung',v175Percent(load)),v175Bar(load,vp.white),v175Row('Restlaufzeit',v174Valid(runtime)?Math.round(runtime)+' Min.':'n/v'));v174Frame(card,v174Valid(charge)&&charge<15?2:v174Valid(charge)&&charge<30?1:0)}
 
-function v174Frame(card,level){if(!card)return;card.classList.toggle('v174Warning',warnPrefs.frames&&level===1);card.classList.toggle('v174Critical',warnPrefs.frames&&level===2);card.classList.toggle('v174Glow',warnPrefs.glow&&warnPrefs.frames&&level>0)}
+function v174Frame(card,level){
+ if(!card)return;
+ // The branding layer owns these status frames; the legacy view observer must not
+ // infer a warning from transient percentage text inserted by the base dashboard.
+ card.classList.add('v194ManagedFrame');
+ card.classList.remove('view-alert','view-critical');
+ card.classList.toggle('v174Warning',warnPrefs.frames&&level===1);
+ card.classList.toggle('v174Critical',warnPrefs.frames&&level===2);
+ card.classList.toggle('v174Glow',warnPrefs.glow&&warnPrefs.frames&&level>0);
+}
 const level=(v,a,b)=>!v174Valid(v)?0:v>=b?2:v>=a?1:0;
 function v177Storage(sample,now=Date.now()){
  const age=now-Date.parse(sample?.storage_checked||''),s=sample?.storage;
  if(!Number.isFinite(age)||age<0||age>90000||!s||!v174Valid(s.total)||s.total<=0)return null;
- if(!s.complete)return {total:s.total,kind:s.kind==='SSD'?'SSD':'Datenträger',complete:false};
+ if(!s.complete)return {total:s.total,kind:s.kind==='SSD'?'SSD':'Datenträger',complete:false,smart:s.smart};
  if(![s.used,s.available,s.reserved,s.root_percent,s.pool_percent].every(v174Valid)||[s.used,s.available,s.reserved].some(x=>x<0)||s.used+s.available+s.reserved!==s.total||[s.root_percent,s.pool_percent].some(x=>x<0||x>100))return null;
  return {...s,kind:s.kind==='SSD'?'SSD':'Datenträger',percent:s.used/s.total*100};
 }
@@ -479,28 +524,68 @@ function v177Metric(label,detail,pct,color,foot){
  const row=v175Row(label,detail);if(warnPrefs.icons){row.firstChild.classList.add('v179MetricLabel');row.firstChild.prepend(v174Icon(label.toLowerCase()));}
  e.append(row,value,v175Bar(pct,color));if(foot)e.append(v174Line(foot));return e;
 }
+// GPU-Zeilen sind nur bei erkannter Hardware bzw. vorhandener Telemetrie sichtbar.
+function v194Gpu(d,sample=lastPing,now=Date.now()){
+ const age=now-Date.parse(sample?.gpu_checked||''),fresh=Number.isFinite(age)&&age>=0&&age<=90000;
+ const g=fresh&&sample?.gpu&&typeof sample.gpu==='object'?sample.gpu:null;
+ const valid=(v,max)=>v174Valid(v)&&v>=0&&v<=max;
+ // Bei mehreren GPUs keine Werte unterschiedlicher Geräte zu einem Gerät mischen.
+ const fallback=!g||g.count===1;
+ const temp=valid(g?.temp,160)&&g.temp>0?g.temp:fallback&&valid(d.gpu_temp,160)&&d.gpu_temp>0?d.gpu_temp:null;
+ const util=valid(g?.util,100)?g.util:fallback&&valid(d.gpu_util_percent,100)?d.gpu_util_percent:null;
+ if(!g&&temp===null&&util===null)return null;
+ const details=[g?.model,g?.driver?'Treiber: '+g.driver:null,
+   valid(g?.fan_rpm,50000)?'Lüfter: '+Math.round(g.fan_rpm)+' RPM':null,
+   valid(g?.fan_percent,100)?'Lüftersteuerung: '+v175Percent(g.fan_percent):null,
+   valid(g?.vram_used,1e15)&&valid(g?.vram_total,1e15)&&g.vram_total>0?'VRAM: '+v174Bytes(g.vram_used)+' / '+v174Bytes(g.vram_total):null,
+   valid(g?.power_w,2000)?'Leistung: '+g.power_w.toLocaleString('de-DE',{maximumFractionDigits:1})+' W':null].filter(Boolean).join(' · ');
+ return {temp,util,details};
+}
+function v194Smart(s){
+ const h=s?.smart;
+ const remaining=v174Valid(h?.remaining)&&h.remaining>=0&&h.remaining<=100?h.remaining:null;
+ const bad=h?.passed===false,good=h?.passed===true;
+ return {remaining,bad,good,label:bad?'Fehler':good?'OK':'n/v',color:bad?vp.red:good?vp.green:vp.muted,
+   lifeColor:remaining===null?vp.muted:remaining<=10?vp.red:remaining<=20?vp.amber:vp.green};
+}
 function v177RenderCompute(d){
  const card=document.getElementById('cpu')?.closest('.card');if(!card)return;const heading=card.querySelector('.label');if(heading){heading.replaceChildren();heading.hidden=true;}
  card.classList.add('v177Compute');
  const cc=v174Color(d.cpu_percent,usageStops()),rc=v174Color(d.ram_percent,usageStops(70,90));
  v175Set('cpu',v175Percent(d.cpu_percent),cc);
  const top=document.createElement('div');top.className='v177Metrics';
- top.append(v177Metric('CPU',v174Valid(d.cpu_freq)?(d.cpu_freq/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' GHz':'n/v',d.cpu_percent,cc,''),v177Metric('RAM',v174Bytes(d.ram_total),d.ram_percent,rc,'Belegt: '+v174Bytes(d.ram_used)));
+ const gpu=v194Gpu(d),cpuMetric=v177Metric('CPU',v174Valid(d.cpu_freq)?(d.cpu_freq/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' GHz':'n/v',d.cpu_percent,cc,'');
+ top.append(cpuMetric,v177Metric('RAM',v174Bytes(d.ram_total),d.ram_percent,rc,'Belegt: '+v174Bytes(d.ram_used)));
  const temps=document.createElement('div');temps.className='v177Temps';
  for(const [name,value,stops] of [['CPU',d.cpu_temp,tempStops()],['Board',d.board_temp,tempStops()],['SSD',d.drive_temp,tempStops(50,70)]]){
- const t=document.createElement('div');t.append(v174Span(name),v174Span(v174Temp(value),v174Color(value,stops)));temps.append(t)}
+ const t=document.createElement('div'),tempValue=v174Span(v174Temp(value),v174Color(value,stops));tempValue.classList.add('v194TempValue');t.append(v174Span(name),tempValue);
+ temps.append(t)}
+ if(gpu){
+  temps.classList.add('v194WithGpu');
+  const g=document.createElement('div');g.className='v194GpuTemp';g.title=gpu.details;
+  g.append(v174Span('GPU'),v174Span(v174Temp(gpu.temp),v174Color(gpu.temp,tempStops(75,90))));
+  const meter=document.createElement('div');meter.className='v194GpuUsage';meter.title=['GPU-Auslastung: '+v175Percent(gpu.util),gpu.details].filter(Boolean).join(' · ');
+  const color=v174Valid(gpu.util)?vp.white:vp.muted;
+  const util=v174Span(v175Percent(gpu.util),color);util.classList.add('v194GpuValue');util.setAttribute('aria-label','GPU-Auslastung: '+v175Percent(gpu.util));
+  meter.append(util,v175Bar(gpu.util,color));
+  temps.append(g,meter)
+ }
  v174Sub('cpuSub',top,temps);
- v174Frame(card,Math.max(level(d.cpu_percent,55,80),level(d.ram_percent,70,90),level(d.cpu_temp,50,76),level(d.board_temp,50,76),level(d.drive_temp,50,70)));
+ v174Frame(card,Math.max(level(d.cpu_percent,55,80),level(d.ram_percent,70,90),level(d.cpu_temp,50,76),level(d.board_temp,50,76),level(d.drive_temp,50,70),level(gpu?.temp,75,90)));
 }
 function v177RenderStorage(){
  const s=v177Storage(lastPing),card=v174Card('ram',(s?.kind||'SSD')+'-Speicher','disk',v177Capacity(s?.total));if(!card)return;
  card.classList.add('v177StorageCard');
  const color=v174Color(s?.percent,usageStops());
  v175Set('ram',v175Percent(s?.percent),color);
- if(!s?.complete){v174Sub('ramSub',v174Line('Physische Belegung nicht verfügbar'));v174Frame(card,0);return}
+ const smart=v194Smart(s),healthRows=s?.kind==='SSD'?[v175Row('SMART-Gesundheit',smart.label,smart.color),v175Row('SSD-Lebensdauer',v175Percent(smart.remaining),smart.lifeColor)]:[];
+ const healthLevel=smart.bad||smart.remaining!==null&&smart.remaining<=10?2:smart.remaining!==null&&smart.remaining<=20?1:0;
+ if(!s?.complete){v174Sub('ramSub',v174Line('Physische Belegung nicht verfügbar'),...healthRows);v174Frame(card,healthLevel);return}
  const rootColor=v174Color(s.root_percent,usageStops()),poolColor=v174Color(s.pool_percent,usageStops());
- v174Sub('ramSub',v175Bar(s.percent,color),v175Row('Belegt',v176MB(s.used)),v175Row('Verfügbar',v176MB(s.available)),v175Row('Reserviert / Sonstiges',v176MB(s.reserved)),v175Row('Systempartition',v175Percent(s.root_percent),rootColor),v175Bar(s.root_percent,rootColor),v175Row('VM / LXC Speicher',v175Percent(s.pool_percent),poolColor),v175Bar(s.pool_percent,poolColor));
- v174Frame(card,Math.max(level(s.percent,55,80),level(s.root_percent,55,80),level(s.pool_percent,55,80)));
+ const capacityLevel=Math.max(level(s.percent,55,80),level(s.root_percent,55,80),level(s.pool_percent,55,80));
+ const reasons=[['SSD-Belegung',s.percent],['Systempartition',s.root_percent],['VM / LXC Speicher',s.pool_percent]].filter(([,v])=>v>=80).map(([name])=>name);
+ v174Sub('ramSub',v175Bar(s.percent,color),v175Row('Belegt',v176MB(s.used)),v175Row('Verfügbar',v176MB(s.available)),v175Row('Reserviert / Sonstiges',v176MB(s.reserved)),v175Row('Systempartition',v175Percent(s.root_percent),rootColor),v175Bar(s.root_percent,rootColor),v175Row('VM / LXC Speicher',v175Percent(s.pool_percent),poolColor),v175Bar(s.pool_percent,poolColor),...healthRows,...(reasons.length?[v174Line('Kapazitätswarnung: '+reasons.join(', '),vp.red)]:[]));
+ v174Frame(card,Math.max(capacityLevel,healthLevel));
 }
 function renderMetrics(d){
  v175Observer?.disconnect();try{
@@ -590,7 +675,7 @@ function renderPing(){
   row.title=stats?`${name}: Ø ${Math.round(stats.avg)} ms · min ${Math.round(stats.lo)} · max ${Math.round(stats.hi)} ms · letzte ${stats.minutes} Min.`+(stats.lost?` · ${stats.lost}× Timeout`:''):`${name}: noch kein Verlauf`;
  }
 }
-async function fetchPing(){try{const r=await fetch('/dashboard-ping-v174.json',{cache:'no-store'});if(!r.ok)throw Error();lastPing=await r.json()}catch{lastPing=null}v175Observer?.disconnect();try{renderPing();v176RenderSecurity();v177RenderStorage()}finally{v175Watch()}if(lastMetrics)evaluateWarnings(lastMetrics)}
+async function fetchPing(){try{const r=await fetch('/dashboard-ping-v174.json',{cache:'no-store'});if(!r.ok)throw Error();lastPing=await r.json()}catch{lastPing=null}v175Observer?.disconnect();try{renderPing();v176RenderSecurity();v177RenderStorage();if(lastMetrics){v177RenderCompute(lastMetrics);if(Date.now()-lastMetricsAt<45000)v175PowerGraph(lastMetrics)}}finally{v175Watch()}if(lastMetrics)evaluateWarnings(lastMetrics);refreshTabTitle()}
 // V191: Browser drosseln Zeitgeber in Hintergrund-Tabs (Chrome nach 5 Minuten auf
 // 1x pro Minute) oder frieren den Tab ein. Daten gelten erst als veraltet, wenn sie
 // im sichtbaren Tab älter als 45 s bzw. im Hintergrund älter als 3 Minuten sind;
@@ -602,6 +687,10 @@ function metricsStaleV191(now){
 }
 function evaluateWarnings(d){
  const now=Date.now(),checks=[['CPU-Auslastung',d.cpu_percent,80,60],['RAM-Auslastung',d.ram_percent,90,60],['CPU-Temperatur',d.cpu_temp,76,10],['Board-Temperatur',d.board_temp,76,10],['SSD-Temperatur',d.drive_temp,70,10],['Systempartition',d.root_percent,80,30],['SSD-Belegung',v177Storage(lastPing)?.percent,80,30],['VM / LXC Speicher',v177Storage(lastPing)?.pool_percent,80,30],['Pi-hole-Blockrate',d.pihole_blocked_percent,60,30]];
+ const smart=v194Smart(v177Storage(lastPing));
+ if(smart.bad)checks.push(['SSD SMART-Gesundheit',1,1,0]);
+ if(smart.remaining!==null)checks.push(['SSD-Verschleiß',100-smart.remaining,90,30]);
+ const gpu=v194Gpu(d);if(gpu)checks.push(['GPU-Temperatur',gpu.temp,90,10]);
  if([d.vm_running,d.vm_total,d.ct_running,d.ct_total].every(v174Valid))checks.push(['VM / LXC offline',d.vm_total+d.ct_total-d.vm_running-d.ct_running,1,30]);
  if(lastPing&&now-Date.parse(lastPing.checked)<35000&&lastPing.targets)checks.push(['Internet-Ping',Object.values(lastPing.targets).length===3&&Object.values(lastPing.targets).every(v=>v===null)?1:0,1,30]);
  if(metricsStaleV191(now)){checks.length=0;checks.push(['Messdaten veraltet',1,1,0])}

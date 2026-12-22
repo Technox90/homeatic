@@ -544,6 +544,11 @@ jobs:
       - name: V193 Ping-Verlauf
         run: python3 proxmox/tests/test-ping-history.py
 
+      - name: GPU- und SMART-Telemetrie
+        run: |
+          python3 proxmox/tests/test-hardware-telemetry.py
+          node dashboard/tests/hardware-telemetry.test.js
+
       - name: V162 logo polling stability
         run: |
           python3 - <<'PY'

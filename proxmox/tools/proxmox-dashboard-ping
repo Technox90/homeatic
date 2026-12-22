@@ -76,6 +76,94 @@ def protection():
     return result
 
 
+def finite_number(value, low=0, high=1e15):
+    try:
+        n=float(value)
+        return n if low<=n<=high else None
+    except (ValueError,TypeError,OverflowError):
+        return None
+
+def read_number(path, scale=1, low=0, high=1e15):
+    try:
+        value=finite_number(path.read_text().strip())
+        return finite_number(value/scale,low,high) if value is not None else None
+    except OSError:
+        return None
+
+def gpu_sample(pci_root=Path("/sys/bus/pci/devices")):
+    """Discover bound and passthrough GPUs. Read only existing, optional sensors."""
+    gpus=[]
+    for dev in sorted(pci_root.glob("*")):
+        try:
+            if int((dev/"class").read_text().strip(),16)>>16 != 0x03:
+                continue
+            vendor=(dev/"vendor").read_text().strip()
+        except (OSError,ValueError):
+            continue
+        driver=(dev/"driver").resolve().name if (dev/"driver").is_symlink() else None
+        row={"model":{"0x10de":"NVIDIA GPU","0x1002":"AMD GPU","0x8086":"Intel GPU"}.get(vendor,"Grafikcontroller"),
+             "driver":driver,"temp":None,"util":None,"fan_rpm":None,"fan_percent":None,"power_w":None,
+             "vram_used":None,"vram_total":None}
+        result=command(["lspci","-D","-s",dev.name])
+        if result is not None and result.returncode==0 and ": " in result.stdout:
+            row["model"]=result.stdout.split(": ",1)[1].strip()[:160]
+        row["util"]=read_number(dev/"gpu_busy_percent",high=100)
+        row["vram_used"]=read_number(dev/"mem_info_vram_used")
+        row["vram_total"]=read_number(dev/"mem_info_vram_total")
+        for hw in sorted((dev/"hwmon").glob("hwmon*")):
+            for field,pattern,scale,high in (
+                ("temp","temp*_input",1000,160),("fan_rpm","fan*_input",1,50000),
+                ("fan_percent","pwm1",2.55,100),("power_w","power*_average",1000000,2000),
+                ("power_w","power*_input",1000000,2000)):
+                vals=[read_number(x,scale,high=high) for x in hw.glob(pattern)]
+                vals=[v for v in vals if v is not None]
+                if vals and row[field] is None: row[field]=round(max(vals),1)
+        if driver=="nvidia":
+            result=command(["nvidia-smi","-i",dev.name,"--query-gpu=temperature.gpu,utilization.gpu,fan.speed,power.draw,memory.used,memory.total","--format=csv,noheader,nounits"])
+            if result is not None and result.returncode==0:
+                fields=result.stdout.strip().split(",")
+                if len(fields)==6:
+                    for key,value,scale,high in zip(("temp","util","fan_percent","power_w","vram_used","vram_total"),fields,(1,1,1,1,1048576,1048576),(160,100,100,2000,1e15,1e15)):
+                        n=finite_number(value.strip(),high=high/scale)
+                        if n is not None:row[key]=n*scale
+        if row["vram_total"] is not None and (row["vram_total"]<=0 or row["vram_used"] is not None and row["vram_used"]>row["vram_total"]):
+            row["vram_used"]=row["vram_total"]=None
+        gpus.append(row)
+    if not gpus:return None
+    # Prefer the GPU with accessible telemetry. Stable order for multiple devices.
+    primary=max(gpus,key=lambda x:(x["driver"]!="vfio-pci",x["temp"] is not None,x["util"] is not None))
+    return {**primary,"count":len(gpus)}
+
+def smart_health(data, returncode=0):
+    """Distinguish SMART health from estimated endurance; raw ATA attributes are vendor specific."""
+    passed=(data.get("smart_status") or {}).get("passed")
+    if type(passed) is not bool:passed=None
+    if returncode & 7 and passed is not False:passed=None
+    remaining=None
+    nvme=data.get("nvme_smart_health_information_log") or {}
+    used=finite_number(nvme.get("percentage_used"),high=255)
+    if used is not None:
+        remaining=max(0,100-used)
+    elif re.search(r"crucial|micron|^CT[0-9].*(?:BX|MX)",str(data.get("model_family",""))+" "+str(data.get("model_name","")),re.I) or re.match(r"CT[0-9].*(?:BX|MX)",str(data.get("model_name","")),re.I):
+        for attr in (data.get("ata_smart_attributes") or {}).get("table",[]):
+            if attr.get("id")!=202 or attr.get("name")!="Percent_Lifetime_Remain":continue
+            raw=finite_number((attr.get("raw") or {}).get("value"),high=255)
+            normalized=finite_number(attr.get("value"),high=100)
+            if raw is not None and normalized is not None and raw<=100 and abs(normalized-(100-raw))<1e-6:
+                remaining=normalized
+            elif raw is not None and raw>100:
+                remaining=0
+            break
+    if returncode & 7:remaining=None
+    return {"passed":passed,"remaining":remaining}
+
+def disk_health(dev):
+    try:
+        p=subprocess.run(["smartctl","-j","-i","-H","-A",dev],capture_output=True,text=True,timeout=4)
+        return smart_health(json.loads(p.stdout),p.returncode)
+    except (OSError,ValueError,TypeError,AttributeError,subprocess.TimeoutExpired):
+        return {"passed":None,"remaining":None}
+
 def storage_sample():
     """Only account a directly identifiable single-disk root LVM layout.
     Logical free capacity, not physical NAND usage. No network mounts or thin-LV double counts."""
@@ -120,7 +208,9 @@ def storage_sample():
         if any(os.path.realpath(p["pv_name"].strip())!=os.path.realpath(pv[0]["pv_name"].strip()) and any(os.path.realpath(p["pv_name"].strip())==os.path.realpath(ch["name"]) for ch in disk.get("children",[])) for p in pvs):return None
         total=size(disk["size"])
         pools=[l for l in lvs if l["vg_name"].strip()==vg and l["segtype"].strip()=="thin-pool"]
-        if len(pools)!=1:return {"total":total,"kind":"SSD" if disk["rota"] in (False,0,"0") else "Datenträger","complete":False}
+        is_ssd=disk["rota"] in (False,0,"0")
+        health=disk_health(dev) if is_ssd else None
+        if len(pools)!=1:return {"total":total,"kind":"SSD" if is_ssd else "Datenträger","complete":False,"smart":health}
         pool=pools[0]; pool_total=size(pool["lv_size"]); pct=number(pool["data_percent"])
         if pct>100:raise ValueError("pool percent")
         pool_used=int(Decimal(pool_total)*pct/100)
@@ -129,14 +219,14 @@ def storage_sample():
         available=root_free+pool_free
         reserved=total-used-available
         if min(total,root_total,pool_total)<=0 or reserved<0:raise ValueError("inconsistent layout")
-        return {"complete":True,"kind":"SSD" if disk["rota"] in (False,0,"0") else "Datenträger","total":total,"used":used,"available":available,"reserved":reserved,"root_percent":100*root_used/(root_used+root_free) if root_used+root_free else None,"pool_percent":float(pct),"vg_free":size(pv[0]["pv_free"])}
+        return {"complete":True,"kind":"SSD" if disk["rota"] in (False,0,"0") else "Datenträger","total":total,"used":used,"available":available,"reserved":reserved,"root_percent":100*root_used/(root_used+root_free) if root_used+root_free else None,"pool_percent":float(pct),"vg_free":size(pv[0]["pv_free"]),"smart":health}
     except (OSError,ValueError,KeyError,IndexError,TypeError,ArithmeticError,subprocess.SubprocessError):
         return None
 
 def main():
     load_history()
     with concurrent.futures.ThreadPoolExecutor(max_workers=3) as pool:
-        storage=None; storage_checked=None; next_storage=0
+        storage=None; storage_checked=None; next_storage=0; gpu=None; gpu_checked=None
         while True:
             start=time.monotonic()
             values=dict(zip(targets,pool.map(ping,targets.values())))
@@ -144,12 +234,14 @@ def main():
             security=protection()
             if start>=next_storage:
                 storage=storage_sample()
+                gpu=gpu_sample()
+                gpu_checked=datetime.datetime.now(datetime.timezone.utc).isoformat()
                 storage_checked=datetime.datetime.now(datetime.timezone.utc).isoformat()
                 next_storage=start+30
             if out.parent.is_dir():
                 fd,name=tempfile.mkstemp(dir=out.parent,prefix=".ping-")
                 try:
-                    with os.fdopen(fd,"w") as fp:json.dump({"checked":datetime.datetime.now(datetime.timezone.utc).isoformat(),"targets":values,"security":security,"timezone":host_timezone(),"storage":storage,"storage_checked":storage_checked,"history":history_payload()},fp)
+                    with os.fdopen(fd,"w") as fp:json.dump({"checked":datetime.datetime.now(datetime.timezone.utc).isoformat(),"targets":values,"security":security,"timezone":host_timezone(),"storage":storage,"storage_checked":storage_checked,"gpu":gpu,"gpu_checked":gpu_checked,"history":history_payload()},fp)
                     os.chmod(name,0o644);os.replace(name,out)
                 finally:
                     if os.path.exists(name):os.unlink(name)

@@ -257,6 +257,7 @@ def hardware_sensors():
     all_fans = [
         x["value"] for x in vals
         if x["key"].lower().startswith("fan") and 0 < x["value"] < 50000
+        and not any(gpu in x["chip"].lower() for gpu in ("nouveau", "amdgpu", "nvidia"))
     ]
     system_fan = max(all_fans) if all_fans else None
 
@@ -274,7 +275,7 @@ def hardware_sensors():
     )
     amdgpu_temp = first_matching(
         vals, "temp",
-        ("amdgpu", "edge", "junction"),
+        ("amdgpu", "edge", "junction", "nouveau"),
         (),
         "max",
     )
