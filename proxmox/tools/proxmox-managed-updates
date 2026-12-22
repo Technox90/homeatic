@@ -148,6 +148,23 @@ def install_dashboard_ping(download):
     if changed: run(["systemctl","restart","proxmox-dashboard-ping.service"])
     report("UPDATED" if changed else "INFO","Dashboard-Ping: Dienst aktiviert")
 
+def patch_dashboard_collector(text):
+    """Update only known collector expressions; preserve installer/site patches."""
+    replacements=(
+        ('("amdgpu", "edge", "junction"),', '("amdgpu", "edge", "junction", "nouveau"),'),
+        ('if x["key"].lower().startswith("fan") and 0 < x["value"] < 50000',
+         'if x["key"].lower().startswith("fan") and 0 < x["value"] < 50000\n'
+         '        and not any(gpu in x["chip"].lower() for gpu in ("nouveau", "amdgpu", "nvidia"))'),
+    )
+    for before, after in replacements:
+        if text.count(after)==1:
+            continue
+        if text.count(before)!=1:
+            raise ValueError("Collector-Struktur unbekannt; manuelles Update nötig")
+        text=text.replace(before,after,1)
+    compile(text,"collector.py","exec")
+    return text
+
 def dashboard_update(master,download):
     index=DASH/"index.html"
     overlay=DASH/"installer-update-v155.js"
@@ -171,6 +188,9 @@ def dashboard_update(master,download):
     if "proxmox-installer-update" not in new_overlay:
         raise ValueError("Updateanzeige ungültig")
     pairs=[(index,new_index.encode()),(overlay,new_overlay.encode())]
+    collector=DASH.parent/"collector.py"
+    safe_file(collector)
+    pairs.append((collector,patch_dashboard_collector(collector.read_text()).encode()))
     runtime=download("dashboard/views/runtime.js")
     if b"view-view-badge" not in runtime or b'createElement("span")' not in runtime or b"badge.remove()" not in runtime:
         raise ValueError("Theme-Runtime ungültig")

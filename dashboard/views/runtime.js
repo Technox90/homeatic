@@ -32,11 +32,17 @@
       const card=el.closest(".card,.statCard");
       function applyThreshold(value) {
         if (!card) return;
+        // The reused disk ID belongs to Fail2Ban in branded dashboards, not
+        // root storage. Managed cards have their own authoritative warning rules.
+        if (card.classList.contains("v194ManagedFrame")) {
+          card.classList.remove("view-alert","view-critical");
+          return;
+        }
         const match=value.match(/(\d+(?:[.,]\d+)?)\s*%/);
         const number=match?Number(match[1].replace(",",".")):NaN;
-        if (!["cpu","ram","disk"].includes(key) || !Number.isFinite(number)) return;
-        card.classList.toggle("view-alert",number>=80 && number<92);
-        card.classList.toggle("view-critical",number>=92);
+        if (!["cpu","ram","disk"].includes(key)) return;
+        card.classList.toggle("view-alert",Number.isFinite(number)&&number>=80&&number<92);
+        card.classList.toggle("view-critical",Number.isFinite(number)&&number>=92);
       }
       applyThreshold(previous);
       new MutationObserver(()=>{

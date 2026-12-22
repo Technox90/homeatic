@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V193 · Proxmox Master Installer · 04.12.2026**
+**Aktueller Stand: V194 · Proxmox Master Installer · 22.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -137,6 +137,10 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V194 · GPU-Leistung, SMART und Schutzstatus
+
+- GPU-Anzeige mit Temperatur und Auslastung; NVIDIA-Leistung wird ohne Doppelzählung zur Teilmessung addiert. SSD-Lebensdauer und Fail2Ban-Rahmen korrigiert.
+
 ### V193 · Ping-Ziele untereinander mit Verlaufsgraph
 
 - Netzwerk-Karte: drei Ping-Ziele untereinander mit 30-Minuten-Verlaufsgraph.
@@ -152,9 +156,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
 
 - Verlauf: klare Titel/Legenden, Symbole mit Erklärung (abschaltbar), keine Dopplungen, Skalierung je Messgröße, Beschriftung nicht mehr abgeschnitten.
-
-### V189 · Backup sofort mit selbstbeendender Anzeige und nächtliches Host-Backup
-
-- `proxmox-backup-jetzt` beendet sich nach dem Backup selbst; nächtliches Host-Backup (u. a. Uptime-Kuma-Daten) um 01:15.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**

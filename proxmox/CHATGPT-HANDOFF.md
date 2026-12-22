@@ -2,7 +2,7 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-Stand: 04.12.2026
+Stand: 22.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
 
@@ -13,12 +13,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V193
+- Aktueller Installationskandidat: V194
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V194: GPU-Telemetrie aus PCI/Hwmon und NVIDIA-SMI (Nouveau-Temperatur, 0 % gültig), GPU-Zeile nur bei erkannter Hardware. `localHostPower` addiert frische NVIDIA-GPU-Leistung zu CPU-Package und DRAM; IPMI-Gesamtverbrauch nicht addieren, unbekannte/alte GPU-Werte nicht schätzen. `smart_health` trennt Lebensdauer (NVMe/validiertes Crucial-Micron-Attribut 202) und Gesundheit. `v194ManagedFrame` entfernt veraltete Theme-Warnrahmen; Fail2Ban ausschließlich anhand Schutzstatus und aktiver Sperren. Collector-Patch idempotent, keine Änderung an Logos, Einstellungen, Datenbank oder Treibern. Tests: `proxmox/tests/test-hardware-telemetry.py`, `dashboard/tests/hardware-telemetry.test.js`, Browser-Tab und Boot-Tests.
 
 V193: `proxmox-dashboard-ping` schreibt `history` (ts + Werte je Ziel, 30 min, nach Neustart übernommen); `renderPing` zeigt alle Ziele untereinander mit Sparkline (`pingSparkV193`, eigene Skalierung je Ziel, Timeouts rot), Fallback-Verlauf im Browser. Rotation über `pingInterval` entfällt.
 

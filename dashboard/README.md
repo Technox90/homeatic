@@ -129,3 +129,13 @@ Dokumentation:
 
 - [Proxmox Installer README](../proxmox/README.md)
 - [Versionshistorie](../proxmox/HISTORY.md)
+
+## V194 · GPU- und SSD-Hardwaretelemetrie
+
+- Bei erkannter Grafikhardware zeigt die CPU/RAM-Karte die GPU-Temperatur direkt unter der CPU-Temperatur; rechts daneben steht die GPU-Auslastung groß mit eigenem Balken über die beiden Spalten Board und SSD. Ohne GPU bleibt das Layout unverändert. Unbekannte Werte werden als n/v dargestellt, gemessene 0 % bleiben gültig.
+- Nouveau-Temperatur wird im bestehenden Verlaufsdiagramm erfasst; NVIDIA-SMI und AMD bleiben unterstützt. Modell, Treiber und vorhandene Lüfter-, VRAM- und Leistungswerte stehen im Tooltip der GPU-Zeilen. PCI-Passthrough-Geräte können erkannt werden, ihre Gast-Telemetrie wird nicht erfunden.
+- SSD-Speicherbelegung und SMART-Gesundheit sind getrennt. NVMe-Lebensdauer bzw. validierte Crucial/Micron-ATA-202-Werte werden angezeigt, unbekannte Herstellercodierungen bleiben n/v. Kapazitäts-, SMART- und Temperaturwarnungen bleiben aktiv. Die LVM-Berechnung bleibt unverändert.
+- Fail2Ban-Rahmen werden ausschließlich anhand der Schutzdaten bewertet: Grün bei vollständigem Schutz ohne aktive Sperre, Gelb bei aktiven Sperren, Rot bei bestätigtem Ausfall oder unvollständigem Schutz und neutral bei unbekanntem Status. Historische Fehlversuche oder die Root-Belegung lösen keinen roten Schutzrahmen aus. Der SMART-Abruf enthält die Geräteidentifikation zur sicheren Herstellerzuordnung.
+- Leistungskachel und Browser-Tab addieren die frische, separat erfasste NVIDIA-GPU-Leistung zum CPU-Package und DRAM (Teilmessung). CPU-Kerne/Uncore werden nicht zusätzlich zum Package gezählt. Liegt eine IPMI/DCMI-Gesamtmessung vor, bleibt sie unverändert. GPU-Watt werden separat angezeigt; unklare oder alte GPU-Messwerte werden nicht addiert. Der 15-Minuten-Verlauf trennt Messungen unterschiedlicher Sensor-Kombinationen.
+- Der verwaltete Dashboard-Updater ändert den installierten Collector nur an eindeutig bekannten Stellen (Syntaxprüfung, Backup, idempotent). Datenbank, Logo, Favicon und Einstellungen werden nicht ersetzt.
+- Tests: `python3 proxmox/tests/test-hardware-telemetry.py`, `node dashboard/tests/hardware-telemetry.test.js`.

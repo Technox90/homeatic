@@ -18,6 +18,7 @@ const expose=String.raw`
 globalThis.tabTest={
   normalizeTabSettings,buildTabFrames,refreshTabTitle,setTabUpdateStatus,localHostPower,decimalTransferRate,v174Color,v174Bytes,v175Ratio,v175Percent,v176MB,v176SecuritySummary,v176HostDate,v177Storage,v177Capacity,
   setMetrics(d,when=Date.now()){tabMetrics=d;tabMetricsTime=when},
+  setPing(v){lastPing=v},
   setSettings(s){tabSettings=normalizeTabSettings(s)},
   next(){tabIndex++;refreshTabTitle()}
 };
@@ -64,6 +65,25 @@ assert.equal(power({cpu_power_w:-1,dram_power_w:"2"}).value,null);
 t.setMetrics({cpu_power_w:17.2,dram_power_w:1.9});
 t.setSettings({active:['power'],update:false});
 assert.deepEqual(list(t.buildTabFrames('active')),['Leistung 19,10 W']);
+// NVIDIA card power is separate from RAPL; collector generic GPU power must not be added too.
+const powerNow=Date.now();
+const separate={gpu_checked:new Date(powerNow).toISOString(),gpu:{driver:'nvidia',count:1,power_w:35.04}};
+const combined={cpu_power_w:18,cpu_core_power_w:17,uncore_power_w:3,dram_power_w:2,gpu_power_w:30};
+assert.equal(power(combined,separate,powerNow).value,55.04);
+assert.match(power(combined,separate,powerNow).label,/CPU-Package \+ DRAM \+ GPU/);
+assert.equal(power({...combined,system_power_w:57},separate,powerNow).value,57);
+assert.equal(power(combined,separate,powerNow+91000).value,20);
+assert.equal(power(combined,{...separate,gpu:{...separate.gpu,driver:'amdgpu'}},powerNow).value,20);
+assert.equal(power(combined,{...separate,gpu:{...separate.gpu,driver:'vfio-pci'}},powerNow).value,20);
+assert.equal(power(combined,{...separate,gpu:{...separate.gpu,power_w:null}},powerNow).value,20);
+assert.equal(power(combined,{...separate,gpu:{...separate.gpu,power_w:0}},powerNow).gpu,0);
+assert.equal(power(combined,{...separate,gpu:{...separate.gpu,power_w:-1}},powerNow).value,20);
+assert.match(power(combined,{...separate,gpu:{...separate.gpu,count:2}},powerNow).basis,/GPU \(1 von 2\)/);
+t.setMetrics(combined,powerNow);t.setPing(separate);
+assert.deepEqual(list(t.buildTabFrames('active',powerNow)),['Leistung 55,04 W']);
+assert.deepEqual(list(t.buildTabFrames('active',powerNow+121000)),['Dashboard EXAMPLE']);
+t.setPing(null);
+
 console.log('Browser tab and local power regression tests passed');
 
 const rate=t.decimalTransferRate;
@@ -184,8 +204,9 @@ def reply(args,**kw):
     elif name=='pvs': data={'report':[{'pv':[{'pv_name':'/dev/sda3','vg_name':'pve','pv_free':str(16*1024**3)}]}]}
     elif name=='lsblk' and '--nodeps' in args: data={'blockdevices':[{'name':'/dev/sda3','type':'part','pkname':'/dev/sda'}]}
     elif name=='lsblk': data={'blockdevices':[{'name':'/dev/sda','type':'disk','size':disk,'rota':False,'children':[{'name':'/dev/sda1','type':'part','fstype':None},{'name':'/dev/sda2','type':'part','fstype':'vfat'},{'name':'/dev/sda3','type':'part','fstype':'LVM2_member'}]}]}
+    elif name=='smartctl': data={'smart_status':{'passed':True},'model_family':'Crucial/Micron Client SSDs','ata_smart_attributes':{'table':[{'id':202,'name':'Percent_Lifetime_Remain','value':98,'raw':{'value':2}}]}}
     else: raise AssertionError(args)
-    return SimpleNamespace(stdout=json.dumps(data))
+    return SimpleNamespace(stdout=json.dumps(data),returncode=0)
 with patch.object(g['subprocess'],'run',side_effect=reply),patch.object(g['os'],'statvfs',return_value=SimpleNamespace(f_blocks=98497780,f_bfree=61249288,f_bavail=56199740,f_frsize=1024)):
     s=m['storage_sample']()
     assert s is not None, s
@@ -194,6 +215,7 @@ with patch.object(g['subprocess'],'run',side_effect=reply),patch.object(g['os'],
     assert s['used']+s['available']+s['reserved']==disk, s
     assert s['pool_percent']==17.71 and s['vg_free']==16*1024**3
     assert s['root_percent']>39 and s['root_percent']<40
+    assert s['smart']=={'passed':True,'remaining':98}
 with patch.object(g['subprocess'],'run',side_effect=OSError()):
     assert m['storage_sample']() is None
 `],{encoding:'utf8'});

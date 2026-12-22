@@ -69,6 +69,7 @@ jobs:
           grep -q '^root_disk_health_v186$' proxmox/proxmox.sh
           grep -q 'prune_keep_newest_v186 "$DIAGNOSE_ROOT" "apt-no-subscription-" 9' proxmox/proxmox.sh
           python3 proxmox/check-pins.py
+          python3 proxmox/tests/test-check-pins.py
 
       - name: V183 IPv6 offline and installer integration checks
         run: |
@@ -543,6 +544,11 @@ jobs:
 
       - name: V193 Ping-Verlauf
         run: python3 proxmox/tests/test-ping-history.py
+
+      - name: GPU- und SMART-Telemetrie
+        run: |
+          python3 proxmox/tests/test-hardware-telemetry.py
+          node dashboard/tests/hardware-telemetry.test.js
 
       - name: V162 logo polling stability
         run: |

@@ -207,7 +207,12 @@ def download(path): return mod.request(mod.RAW+ref+"/"+path)
 index=mod.DASH/"index.html"
 css=download("dashboard/branding-v154.css").decode()
 js=download("dashboard/branding-v154.js").decode()
-mod.replace_files([(index,mod.dashboard_payload(index.read_text(),css,js).encode())],"dashboard-v181")
+collector=mod.DASH.parent/"collector.py"
+mod.safe_file(collector)
+mod.replace_files([
+    (index,mod.dashboard_payload(index.read_text(),css,js).encode()),
+    (collector,mod.patch_dashboard_collector(collector.read_text()).encode()),
+],"dashboard-v181")
 mod.install_dashboard_ping(download)
 PVE_DASHBOARD_V181
     fi
