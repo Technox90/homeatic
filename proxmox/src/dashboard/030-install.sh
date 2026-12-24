@@ -76,7 +76,7 @@ prepare_dashboard_update_mode_v152() {
 # Der Ref zeigt auf den unveränderlichen Commit, in dem die V139-Basisdateien
 # abgelegt wurden. Dadurch kann ein späteres main-Update keinen alten Installer
 # mit inkompatiblen Dashboard-Dateien mischen.
-PROXMOX_DASHBOARD_ASSET_REF="3f18fd859b05a3e7e4a021fb159a1edd0dd92edd"
+PROXMOX_DASHBOARD_ASSET_REF="98ee6289eadba6c8843e3290a0b6ee675983af3c"
 PROXMOX_DASHBOARD_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${PROXMOX_DASHBOARD_ASSET_REF}/dashboard"
 
 download_dashboard_asset_v139() {
