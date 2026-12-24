@@ -157,9 +157,4 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
 - Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
 
-### V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
-
-- Keine falschen „veraltet“-Meldungen im Hintergrund-Tab, CPU-Auslastung neben CPU-Temperatur, neues Diagramm „Gäste online“.
-
-
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**

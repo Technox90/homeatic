@@ -497,6 +497,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V196 · Leistungskachel mit GPU-Modell
+
+- Gemessene Leistung mit automatisch erkannten Grafikkartenmodellen. Dauerhafter Teilmessungshinweis entfällt; tatsächliche Summe bleibt unverändert.
+
 ### V195 · Uhrzeitkorrektur und Live-Messdaten
 
 - Zukunftsdatierte Messwerte werden verlustfrei archiviert, Live-API und Zeitreihen filtern nach Serverzeit. CPU-Livewerte im 5-s-Takt, CPU-Verlauf und RAPL über monotone Messintervalle. Veraltete Werte werden eindeutig markiert; NVIDIA-DKMS-Header bei Standard-Kernel-Updates abgesichert.
@@ -512,10 +516,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V192 · Netzwerk-Karte: Download und Upload gleich groß
 
 - Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
-
-### V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
-
-- Keine falschen „veraltet“-Meldungen im Hintergrund-Tab, CPU-Auslastung neben CPU-Temperatur, neues Diagramm „Gäste online“.
-
 
 **[Vollständige Versionshistorie](HISTORY.md)**
