@@ -2,13 +2,20 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-> **Aktueller Stand: V196 · 24.12.2026**  
+> **Aktueller Stand: V197 · 24.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+24.12.2026 – V197 · CPU-Last und I/O-Wartezeit
+------------------------------------------------------
+- CPU-Kachel und Browser-Tab zeigen CPU + I/O-Wartezeit bei gemeinsamem Messintervall, mit blau/violett geteiltem Balken. Aktive CPU und I/O bleiben getrennt messbar; CPU-Warnung basiert weiterhin auf aktiver CPU.
+- Neue API liefert `cpu_live_iowait_percent` gemeinsam mit aktiver CPU; ungültige, fehlende oder alte Live-Deltas werden nicht mit historischen Werten vermischt. CPU-Warnung bleibt auf aktiver CPU, separate I/O-Warnung ab 80 % für 120 s.
+- V195-Migrationsanker bleiben unverändert. V197 ergänzt einen separaten idempotenten API-Block; älterer Managed-Updater benötigt einmalig zwei Läufe, damit neue Werkzeuge im zweiten Lauf wirken. Keine Änderung der Datenbank oder Gäste-Konfiguration.
+- Offline-Tests: gemeinsame CPU-Zählerdeltas, Rückwärtskompatibilität, ungültige Werte, geteilte Kachel, Browser-Tab, Bestandsdateien und Syntax.
 
 24.12.2026 – V196 · Leistungskachel mit GPU-Modell
 ------------------------------------------------------

@@ -228,6 +228,57 @@ def current_metrics_response(row, now):
 
 # PVE_METRICS_FRESHNESS_V195_END
 
+# PVE_METRICS_CPU_IO_V197_BEGIN
+# Retain the V195 block verbatim for older managed updaters. The new
+# response replaces its handler only after the V197 migration has landed.
+_cpu_pair_lock_v197 = threading.Lock()
+_cpu_pair_previous_v197 = None
+_cpu_pair_value_v197 = None
+
+
+def live_cpu_pair_v197():
+    """Active CPU and I/O wait from exactly the same aggregate counter deltas."""
+    global _cpu_pair_previous_v197, _cpu_pair_value_v197
+    try:
+        with _cpu_pair_lock_v197:
+            tick = time.monotonic()
+            fields = Path("/proc/stat").read_text().splitlines()[0].split()
+            if fields[0] != "cpu" or len(fields) < 9:
+                return None
+            counters = [int(value) for value in fields[1:9]]
+            previous = _cpu_pair_previous_v197
+            if previous is not None and 0 <= tick - previous[0] < 1:
+                return _cpu_pair_value_v197
+            _cpu_pair_previous_v197 = (tick, counters)
+            _cpu_pair_value_v197 = None
+            if previous is None or not 1 <= tick - previous[0] <= 30:
+                return None
+            parts = [a - b for a, b in zip(counters, previous[1])]
+            total = sum(parts)
+            if total <= 0 or any(value < 0 for value in parts):
+                return None
+            active = total - parts[3] - parts[4]
+            _cpu_pair_value_v197 = (round(100 * active / total, 2),
+                                    round(100 * parts[4] / total, 2))
+            return _cpu_pair_value_v197
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def current_metrics_response_v197(row, now):
+    data = dict(zip(FIELDS, row))
+    age = now - int(data["ts"])
+    data.update(server_ts=now, age_s=age, fresh=0 <= age <= 45)
+    pair = live_cpu_pair_v197() if data["fresh"] else None
+    data["cpu_live_percent"], data["cpu_live_iowait_percent"] = pair or (None, None)
+    response = jsonify(data)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+current_metrics_response = current_metrics_response_v197
+# PVE_METRICS_CPU_IO_V197_END
+
 @app.get("/api/current")
 def current():
     try:

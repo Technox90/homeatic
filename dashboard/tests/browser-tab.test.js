@@ -16,7 +16,7 @@ const ctx=vm.createContext({
 });
 const expose=String.raw`
 globalThis.tabTest={
-  metricsAgeV195,normalizeTabSettings,buildTabFrames,refreshTabTitle,setTabUpdateStatus,localHostPower,decimalTransferRate,v174Color,v174Bytes,v175Ratio,v175Percent,v176MB,v176SecuritySummary,v176HostDate,v177Storage,v177Capacity,
+  metricsAgeV195,cpuLoadV197,applyCpuMeasurementV197,normalizeTabSettings,buildTabFrames,refreshTabTitle,setTabUpdateStatus,localHostPower,decimalTransferRate,v174Color,v174Bytes,v175Ratio,v175Percent,v176MB,v176SecuritySummary,v176HostDate,v177Storage,v177Capacity,
   setMetrics(d,when=Date.now()){tabMetrics=d;tabMetricsTime=when},
   setPing(v){lastPing=v},
   setSettings(s){tabSettings=normalizeTabSettings(s)},
@@ -41,6 +41,24 @@ t.setMetrics({cpu_power_w:0});
 assert.deepEqual(list(t.buildTabFrames('inactive')),['Leistung 0,00 W']);
 t.setMetrics({cpu_power_w:8},Date.now()-121000);
 assert.deepEqual(list(t.buildTabFrames('inactive')),['Dashboard EXAMPLE']);
+const cpuPair={cpu_percent:5.49,iowait_percent:45.94,cpu_live_percent:7.77,cpu_live_iowait_percent:44.10,fresh:true};
+const currentPair=t.applyCpuMeasurementV197({...cpuPair},10);
+assert.equal(currentPair.cpu_percent,7.77);
+assert.equal(currentPair.iowait_percent,44.10);
+assert.ok(Math.abs(t.cpuLoadV197(currentPair).total-51.87)<1e-9);
+for(const sample of [{...cpuPair,cpu_live_iowait_percent:null},{...cpuPair,fresh:false},{...cpuPair,cpu_live_iowait_percent:99}]){
+  const fallback=t.applyCpuMeasurementV197(sample,10);
+  assert.equal(fallback.cpu_percent,5.49);
+  assert.equal(fallback.iowait_percent,45.94);
+  assert.equal(fallback.cpu_sample_v197,'interval');
+}
+assert.equal(t.cpuLoadV197({cpu_percent:0,iowait_percent:0}).paired,true);
+assert.equal(t.cpuLoadV197({cpu_percent:7,iowait_percent:null}).paired,false);
+assert.equal(t.cpuLoadV197({cpu_percent:90,iowait_percent:30}).wait,null);
+assert.equal(t.cpuLoadV197({cpu_percent:66.67,iowait_percent:33.34}).total,100);
+t.setMetrics(currentPair);t.setSettings({active:['cpu'],update:false});
+assert.deepEqual(list(t.buildTabFrames('active')),['CPU + I/O 52 %']);
+t.setSettings({active:['name'],update:true});
 const checked=new Date().toISOString();
 t.setTabUpdateStatus({status:'available',local:161,remote:162,checked});
 assert.deepEqual(list(t.buildTabFrames('active')),['Update verfügbar','Update V162','Dashboard EXAMPLE']);

@@ -268,3 +268,9 @@ body.dashboardToolbarFixed .top .brand h1{text-align:center!important;overflow-w
 .v196PowerRow{flex-wrap:nowrap}
 .v196PowerRow>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .v196PowerRow>span:last-child{flex-shrink:0}
+
+/* V197: distinct active CPU and I/O wait in the same stacked bar. */
+.v197CpuBar:not([hidden]){display:flex}
+.v197CpuBar>span{flex:none;border-radius:0}
+.v197CpuDetail{display:flex;flex-wrap:wrap;justify-content:space-between;gap:2px 6px;font-size:10px;font-variant-numeric:tabular-nums;line-height:1.2}
+.v197CpuDetail>span{white-space:nowrap}

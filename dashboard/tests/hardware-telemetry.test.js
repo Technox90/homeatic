@@ -40,6 +40,16 @@ const d={cpu_temp:47,cpu_percent:0.4,cpu_freq:2800,ram_percent:21.2,ram_total:50
 setPing(fresh);v177RenderCompute(d);
 assert.equal(ids.cpuSub.children[0].children[0].children.length,3);
 assert.equal(ids.cpuSub.children[1].children[0].children.length,2);
+v177RenderCompute({...d,cpu_percent:7.77,iowait_percent:44.1,cpu_sample_v197:'live'});
+const splitCpu=ids.cpuSub.children[0].children[0];
+assert.equal(splitCpu.children[1].textContent,'51,9 %');
+assert.equal(splitCpu.children[2].children.length,2);
+assert.equal(splitCpu.children[2].children[0].style.width,'7.77%');
+assert.equal(splitCpu.children[2].children[1].style.width,'44.1%');
+assert.equal(splitCpu.children[3].children[0].textContent,'CPU: 7,8 %');
+assert.equal(splitCpu.children[3].children[1].textContent,'I/O: 44,1 %');
+assert.match(splitCpu.title,/Live-Messintervall/);
+
 setPing({...fresh,gpu:{count:1,temp:43,driver:'nouveau'}});
 v177RenderCompute(d);
 const cpu=ids.cpuSub.children[0].children[0],temps=ids.cpuSub.children[1].children;

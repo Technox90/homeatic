@@ -129,7 +129,7 @@ PYV151READ
 install_dashboard_branding_v154() {
     header "DASHBOARD · TOOLBAR / BRANDING"
 
-    local ref="3f18fd859b05a3e7e4a021fb159a1edd0dd92edd"
+    local ref="98ee6289eadba6c8843e3290a0b6ee675983af3c"
     local index="/opt/dashboard/static/index.html"
     local asset_dir="/opt/dashboard/static/assets"
     local logo_target="${asset_dir}/logo.png"
