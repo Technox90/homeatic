@@ -95,12 +95,12 @@ console.log('V190 Verlauf-Diagramme: Skalierung, keine Dopplung, Legenden, Besch
 
 // V191: veraltete Messdaten – Hintergrund-Tab und Schonfrist nach Rückkehr
 {
-  const fn=src.match(/let resumeAtV191=Date\.now\(\);\nfunction metricsStaleV191\(now\)\{[\s\S]*?\n\}/)[0];
-  const make=(hidden)=>new Function('document','lastMetricsAt',fn.replace('let resumeAtV191=Date.now();','let resumeAtV191=0;')+';return metricsStaleV191;')({hidden},0);
+  const fn='let resumeAtV191=Date.now();\n'+src.match(/function metricsStaleV191\(now\)\{[\s\S]*?\n\}/)[0];
+  const make=(hidden)=>new Function('document','lastMetricsAt','lastMetrics',fn.replace('let resumeAtV191=Date.now();','let resumeAtV191=0;')+';return metricsStaleV191;')({hidden},0,null);
   assert.equal(make(false)(46000),true,'sichtbar: nach 45 s veraltet');
   assert.equal(make(true)(90000),false,'Hintergrund: 90 s noch nicht veraltet');
   assert.equal(make(true)(181000),true,'Hintergrund: nach 3 Minuten veraltet');
-  const resumed=new Function('document','lastMetricsAt',fn+';return metricsStaleV191;')({hidden:false},0);
+  const resumed=new Function('document','lastMetricsAt','lastMetrics',fn+';return metricsStaleV191;')({hidden:false},0,null);
   assert.equal(resumed(Date.now()+5000),false,'kurz nach Rückkehr keine Meldung');
   assert.ok(/new Worker\(/.test(src)&&/visibilitychange',resumeV191/.test(src),'Worker-Takt und Sofort-Aktualisierung vorhanden');
   globalThis.console.log('V191 veraltete Messdaten: Hintergrund 3 min, Schonfrist 20 s, Worker-Takt OK');

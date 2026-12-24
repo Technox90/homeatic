@@ -25,3 +25,8 @@ m.history.clear()
 m.load_history()
 assert not m.history, "zu alter Verlauf wird verworfen"
 print(f"OK: Ping-Verlauf ({len(payload['ts'])} Werte, 30 min) und Neustart-Übernahme")
+
+m.history.append((now+2841,{"Google":1}))
+m.history.append((now,{"Google":2}))
+payload=m.history_payload()
+assert payload["ts"]==[now], "future sample must never be shown after clock correction"

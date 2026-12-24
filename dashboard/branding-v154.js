@@ -361,7 +361,7 @@ function buildTabFrames(mode,now=Date.now()){
   const selected=tabSettings[mode];
   const frames=[];
   if(selected.includes('name'))frames.push(tabName);
-  const metricsFresh=tabMetrics&&now-tabMetricsTime<120000;
+  const metricsFresh=tabMetrics&&tabMetrics.fresh!==false&&now-tabMetricsTime<120000;
   const d=metricsFresh?tabMetrics:{};
   const usage=[];
   for(const [key,field,label] of [['cpu','cpu_percent','CPU'],['ram','ram_percent','RAM']]){
@@ -681,9 +681,25 @@ async function fetchPing(){try{const r=await fetch('/dashboard-ping-v174.json',{
 // im sichtbaren Tab älter als 45 s bzw. im Hintergrund älter als 3 Minuten sind;
 // nach der Rückkehr in den Tab gibt es 20 s Zeit für die sofortige Aktualisierung.
 let resumeAtV191=Date.now();
+// V195: use the API's clock, never renew the age of an old measurement.
+function metricsAgeV195(data,now=Date.now()){
+ const ts=data?.ts;
+ if(typeof ts!=='number'||!Number.isFinite(ts))return Infinity;
+ const age=(typeof data.age_s==='number'&&Number.isFinite(data.age_s))?data.age_s:(now/1000-ts);
+ return Number.isFinite(age)&&age>=0?age*1000:Infinity;
+}
+function renderFreshnessV195(now=Date.now()){
+ const state=document.getElementById('state'),dot=document.getElementById('dot');
+ if(!state||!dot||!lastMetrics)return;
+ const age=now-lastMetricsAt;
+ if(age>45000||lastMetrics.fresh===false){
+  state.textContent='VERALTET';state.title='Letzte Messung: '+(Number.isFinite(age)?Math.round(age/1000)+' s':'Zeitstempel ungueltig');
+  dot.style.background='#FFB020';dot.style.boxShadow='0 0 14px #FFB020';
+ }else{state.title='Messdaten: '+Math.max(0,Math.round(age/1000))+' s alt'}
+}
 function metricsStaleV191(now){
  const hidden=typeof document!=='undefined'&&document.hidden===true;
- return now-lastMetricsAt>(hidden?180000:45000)&&now-resumeAtV191>20000;
+ return (lastMetrics?.fresh===false||now-lastMetricsAt>(hidden?180000:45000))&&now-resumeAtV191>20000;
 }
 function evaluateWarnings(d){
  const now=Date.now(),checks=[['CPU-Auslastung',d.cpu_percent,80,60],['RAM-Auslastung',d.ram_percent,90,60],['CPU-Temperatur',d.cpu_temp,76,10],['Board-Temperatur',d.board_temp,76,10],['SSD-Temperatur',d.drive_temp,70,10],['Systempartition',d.root_percent,80,30],['SSD-Belegung',v177Storage(lastPing)?.percent,80,30],['VM / LXC Speicher',v177Storage(lastPing)?.pool_percent,80,30],['Pi-hole-Blockrate',d.pihole_blocked_percent,60,30]];
@@ -693,7 +709,7 @@ function evaluateWarnings(d){
  const gpu=v194Gpu(d);if(gpu)checks.push(['GPU-Temperatur',gpu.temp,90,10]);
  if([d.vm_running,d.vm_total,d.ct_running,d.ct_total].every(v174Valid))checks.push(['VM / LXC offline',d.vm_total+d.ct_total-d.vm_running-d.ct_running,1,30]);
  if(lastPing&&now-Date.parse(lastPing.checked)<35000&&lastPing.targets)checks.push(['Internet-Ping',Object.values(lastPing.targets).length===3&&Object.values(lastPing.targets).every(v=>v===null)?1:0,1,30]);
- if(metricsStaleV191(now)){checks.length=0;checks.push(['Messdaten veraltet',1,1,0])}
+ if(metricsStaleV191(now)){for(const name of activeWarnings.keys())if(name!=='Messdaten veraltet')activeWarnings.delete(name);checks.length=0;checks.push(['Messdaten veraltet',1,1,0])}else{activeWarnings.delete('Messdaten veraltet')}
  for(const [name,v,limit,delay] of checks){const bad=v174Valid(v)&&v>=limit;let w=activeWarnings.get(name);if(!bad){if(w?.confirmed){warningHistory.unshift({name,at:new Date().toISOString(),event:'Behoben'});saveLocal('dashboard.warningHistoryV174',warningHistory=warningHistory.slice(0,50))}activeWarnings.delete(name);continue}if(!w){w={since:now,confirmed:false,heard:false};activeWarnings.set(name,w)}if(!w.confirmed&&now-w.since>=delay*1000){w.confirmed=true;warningHistory.unshift({name,at:new Date().toISOString(),event:'Aktiv'});saveLocal('dashboard.warningHistoryV174',warningHistory=warningHistory.slice(0,50))}}
  const confirmed=[...activeWarnings].filter(([n,w])=>w.confirmed);renderSystemStatus(confirmed);if(confirmed.some(([n,w])=>!w.heard)&&!isSnoozed()&&warnPrefs.sound&&playAlarm())confirmed.forEach(([n,w])=>w.heard=true);
 }
@@ -746,7 +762,7 @@ function installWarningSettings(){
 let v175Observer=null,v175Pending=false;
 function v175Observe(){if(v175Observer||typeof MutationObserver!=='function')return;v175Observer=new MutationObserver(()=>{if(v175Pending)return;v175Pending=true;window.setTimeout(()=>{v175Pending=false;if(lastMetrics&&Date.now()-lastMetricsAt<45000)renderMetrics(lastMetrics)},0)});v175Watch()}
 function v175Watch(){if(!v175Observer)return;for(const id of ['cpu','cpuSub','disk','diskSub','ram','ramSub','guests','guestSub','piholeBlockedPct','piholeBlockedSub','net','netSub','power','powerSub','upsValue','upsSub']){const e=document.getElementById(id);if(e)v175Observer.observe(e,{childList:true,characterData:true,subtree:true})}}
-function v174Tick(){renderSnooze();installWarningSettings();v175Observe();if(lastMetrics){v175Observer?.disconnect();try{renderPing();v176RenderSecurity();v177RenderStorage()}finally{v175Watch()}evaluateWarnings(lastMetrics)}}
+function v174Tick(){renderSnooze();installWarningSettings();v175Observe();if(lastMetrics){v175Observer?.disconnect();try{renderPing();v176RenderSecurity();v177RenderStorage()}finally{v175Watch()}evaluateWarnings(lastMetrics)}renderFreshnessV195()}
 window.addEventListener('storage',e=>{if(e.key===snoozeKey){snooze=readLocal(snoozeKey,null);if(isSnoozed())stopAlarm();renderSnooze()}if(e.key===warnKey){warnPrefs={...warnDefaults,...readLocal(warnKey,{})};if(!warnPrefs.sound)stopAlarm()}});
 window.setInterval(v174Tick,1000);window.setInterval(fetchPing,10000);
 window.setTimeout(()=>{v174Tick();fetchPing()},0);
@@ -759,8 +775,12 @@ if(typeof getJSON==='function'){
   getJSON=async function(url,...args){
     const data=await originalGetJSON.call(this,url,...args);
     if(typeof url==='string'&&url.split('?')[0]==='/api/current'&&data&&typeof data==='object'){
-      tabMetrics=data;tabMetricsTime=Date.now();refreshTabTitle();
-      lastMetrics=data;lastMetricsAt=Date.now();
+      const now=Date.now(),age=metricsAgeV195(data,now);
+      if(v174Valid(data.cpu_live_percent)&&data.cpu_live_percent>=0&&data.cpu_live_percent<=100&&age<=45000&&data.fresh!==false){
+        data.cpu_percent=data.cpu_live_percent;
+      }
+      lastMetrics=data;lastMetricsAt=now-age;
+      tabMetrics=data;tabMetricsTime=lastMetricsAt;refreshTabTitle();
     }
     if(typeof url==='string'&&url.split('?')[0]==='/api/ups')v175Ups=data;
     return data;
@@ -768,7 +788,7 @@ if(typeof getJSON==='function'){
 }
 if(typeof current==='function'){
  const originalCurrent=current;
- current=async function(...args){try{return await originalCurrent.apply(this,args)}finally{if(lastMetrics&&Date.now()-lastMetricsAt<45000)renderMetrics(lastMetrics)}};
+ current=async function(...args){try{return await originalCurrent.apply(this,args)}finally{if(lastMetrics&&Date.now()-lastMetricsAt<45000)renderMetrics(lastMetrics);renderFreshnessV195()}};
 }
 // V191: Messdaten auch im Hintergrund-Tab aktuell halten. Ein Web-Worker gibt alle
 // 15 s den Takt vor (Worker-Zeitgeber werden nicht wie Tab-Zeitgeber gedrosselt);

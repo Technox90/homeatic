@@ -183,20 +183,66 @@ def info():
     })
 
 
+# PVE_METRICS_FRESHNESS_V195_BEGIN
+_live_cpu_lock = threading.Lock()
+_live_cpu_previous = None
+_live_cpu_value = None
+
+
+def live_cpu():
+    """Lightweight aggregate CPU deltas, independently of the hardware collector."""
+    global _live_cpu_previous, _live_cpu_value
+    try:
+        with _live_cpu_lock:
+            tick = time.monotonic()
+            fields = Path("/proc/stat").read_text().splitlines()[0].split()
+            if fields[0] != "cpu" or len(fields) < 9:
+                return None
+            counters = [int(value) for value in fields[1:9]]
+            previous = _live_cpu_previous
+            if previous is not None and tick - previous[0] < 1:
+                return _live_cpu_value
+            _live_cpu_previous = (tick, counters)
+            _live_cpu_value = None
+            if previous is None or tick - previous[0] > 30:
+                return None
+            parts = [a - b for a, b in zip(counters, previous[1])]
+            total = sum(parts)
+            if total <= 0 or any(value < 0 for value in parts):
+                return None
+            _live_cpu_value = round(100 * (total - parts[3] - parts[4]) / total, 2)
+            return _live_cpu_value
+    except (OSError, ValueError, IndexError):
+        return None
+
+
+def current_metrics_response(row, now):
+    data = dict(zip(FIELDS, row))
+    age = now - int(data["ts"])
+    data.update(server_ts=now, age_s=age, fresh=0 <= age <= 45)
+    data["cpu_live_percent"] = live_cpu() if data["fresh"] else None
+    response = jsonify(data)
+    response.headers["Cache-Control"] = "no-store"
+    return response
+
+
+# PVE_METRICS_FRESHNESS_V195_END
+
 @app.get("/api/current")
 def current():
     try:
         con = db_ro()
         cols = ",".join(FIELDS)
+        now = int(time.time())
         row = con.execute(
-            f"SELECT {cols} FROM metrics ORDER BY ts DESC LIMIT 1"
+            f"SELECT {cols} FROM metrics WHERE ts <= ? ORDER BY ts DESC LIMIT 1", (now,)
         ).fetchone()
         con.close()
 
         if not row:
             return jsonify({"error": "Noch keine Messdaten vorhanden."}), 503
 
-        return jsonify(dict(zip(FIELDS, row)))
+        return current_metrics_response(row, now)
     except Exception as exc:
         return jsonify({"error": str(exc)}), 503
 
@@ -218,17 +264,18 @@ def history(period):
         ]
         select_parts += [f"AVG({f}) AS {f}" for f in numeric_fields]
 
-        since = int(time.time()) - seconds
+        now = int(time.time())
+        since = now - seconds
 
         rows = con.execute(
             f"""
             SELECT {",".join(select_parts)}
             FROM metrics
-            WHERE ts >= ?
+            WHERE ts >= ? AND ts <= ?
             GROUP BY CAST(ts / {bucket} AS INTEGER)
             ORDER BY ts
             """,
-            (since,),
+            (since, now),
         ).fetchall()
 
         con.close()

@@ -27,9 +27,10 @@ def load_history():
         pass
 
 def history_payload():
-    cutoff=time.time()-HISTORY_SECONDS
-    while history and history[0][0]<cutoff:
-        history.popleft()
+    now=time.time()
+    valid={t:row for t,row in history if 0<=now-t<=HISTORY_SECONDS}
+    history.clear()
+    history.extend(sorted(valid.items()))
     return {"ts":[t for t,_ in history],**{name:[row.get(name) for _,row in history] for name in targets}}
 def ping(ip):
     try:
