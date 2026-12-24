@@ -13,12 +13,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V195
+- Aktueller Installationskandidat: V196
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V196: Leistungskachel zeigt automatisch erkannte NVIDIA-Modellnamen und ggf. Intel-CPU-Grafik im Package-Label. Lange Meldung nur als Tooltip; keine Änderung der Wattberechnung. Pin-Kette für Installation und Updates zusammen mit V196 ausgeliefert.
 
 V195: Zukunftsdatierte Messwerte werden verlustfrei archiviert, Live-API und Zeitreihen filtern nach Serverzeit. CPU-Livewerte im 5-s-Takt, CPU-Verlauf und RAPL über monotone Messintervalle. Veraltete Werte werden eindeutig markiert; NVIDIA-DKMS-Header bei Standard-Kernel-Updates abgesichert. Archiv `metrics_clock_quarantine` enthält vollständige JSON-Zeilen. Verwaltete Migration patcht app.py/collector.py und prüft nach Dienstneustart `/api/current`. Test `proxmox/tests/test-clock-recovery.py`. Keine Gäste-Neustarts.
 

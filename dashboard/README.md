@@ -148,7 +148,7 @@ Dokumentation:
 - Managed Update aktualisiert nur bekannte Bereiche von app.py/collector.py, startet die beiden Messdienste neu und prüft die lokale API. Konfiguration, Logo, Favicon und gültige Historie bleiben erhalten.
 - Regression: `python3 proxmox/tests/test-clock-recovery.py`, Browser- und Ping-Tests.
 
-## Geplant · Darstellung der Leistungskachel
+## V196 · Darstellung der Leistungskachel
 
 - Die Kachel benennt automatisch das Modell einer separat per NVIDIA-Treiber gemessenen Grafikkarte. Die Intel-CPU-Grafik wird nur bei erkannter integrierter PCI-Funktion im CPU-Package-Label erwähnt; eine diskrete Intel-Grafikkarte wird nicht als CPU-Grafik interpretiert.
 - Der Titel „Gemessene Leistung“ kennzeichnet die Summe verfügbarer Komponenten; „Gesamtleistung“ bleibt der IPMI/DCMI-Gesamtmessung vorbehalten. Der bisherige lange Teilmessungshinweis ist nur noch als Tooltip erreichbar. Die Anzahl erkannter GPUs wird nicht als Leistungszeile angezeigt.

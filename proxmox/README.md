@@ -4,7 +4,14 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V195 · 24.12.2026**
+**Installationskandidat: V196 · 24.12.2026**
+
+## V196 · Leistungskachel mit GPU-Modell
+
+- Automatische Modellbezeichnungen für separat gemessene NVIDIA-Karten und erkannte Intel-CPU-Grafik; kein dauerhaft sichtbarer Hinweis „GPU (1 von 2)“ oder langer Teilmessungstext.
+- Titel „Gemessene Leistung“ bzw. „Gesamtleistung“ (IPMI/DCMI). Messumfang als Tooltip; keine zusätzlichen Schätzwerte oder Doppelzählung.
+- Verwaltetes Update und Erstinstallation verwenden die aktualisierten, festgepinnten Dateien. Keine Änderung an Gäste-Konfiguration, Treibern, Logos, Einstellungen oder vorhandener Messhistorie.
+- Regression: GPU-Identifikation, Browser-Tab, Hardware-Telemetrie, Ping-Verlauf und bestehende Update-/Uhrzeit-Tests.
 
 ## V195 · Uhrzeitkorrektur und Live-Messdaten
 
