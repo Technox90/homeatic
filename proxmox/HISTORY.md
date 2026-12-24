@@ -2,13 +2,21 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-> **Aktueller Stand: V194 · 22.12.2026**  
+> **Aktueller Stand: V195 · 24.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+24.12.2026 – V195 · Uhrzeitkorrektur und Live-Messdaten
+------------------------------------------------------
+- Fehlerdiagnose: Ein Rücksprung der Systemzeit ließ `ORDER BY ts DESC` weiterhin eine ältere, in der Zukunft liegende Messung liefern. Collector archiviert falsch datierte Datensätze verlustfrei; API und Verlauf filtern nach Serverzeit.
+- CPU-Verlauf über vollständige Intervalldifferenzen statt kurzer Einzelmessung, Live-CPU separat per /proc/stat (5-s-Abfrage), RAPL-Differenzen monoton und pro Boot. Ping-Verlauf verwirft ungültige Zukunftszeitstempel.
+- Browser markiert veraltete Messwerte und erneuert deren Alter nicht bei jeder HTTP-Antwort. Update prüft die frische lokale API, erhält Programmeinstellungen, Logos und gültige Historie.
+- Vorhandenes NVIDIA-DKMS mit Standard-Kernel: Header-Metapaket absichern, fehlendes Modul für neuen Kernel melden; keine automatische Treiberinstallation oder Host-Neustarts.
+- Offline-Tests für Zeitkorrektur, vollständige Archivierung, CPU-Differenzen, Ping, GPU/SMART, Browser und Bestandspatches.
 
 22.12.2026 – V194 · GPU-Leistung, SMART und Schutzstatus
 -------------------------------------------------------

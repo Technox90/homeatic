@@ -284,7 +284,7 @@ async function current(){
   try{
     const d=await getJSON('/api/current');
 
-    $('cpu').textContent=pct(d.cpu_percent);
+    $('cpu').textContent=pct(d.cpu_live_percent??d.cpu_percent);
     $('cpuSub').textContent=
       `${temp(d.cpu_temp)} · ${d.cpu_freq==null?'–':Math.round(d.cpu_freq)+' MHz'} · Vcore ${d.vcore==null?'–':n(d.vcore,3)+' V'}`;
 
@@ -339,7 +339,8 @@ async function current(){
 
     $('dot').style.background='#37d996';
     $('dot').style.boxShadow='0 0 14px #37d996';
-    $('state').textContent='LIVE';
+    $('state').textContent=d.fresh===false?'VERALTET':'LIVE';
+    if(d.fresh===false){$('dot').style.background='#FFB020';$('dot').style.boxShadow='0 0 14px #FFB020';}
   }catch(e){
     $('dot').style.background='#ff5f6d';
     $('dot').style.boxShadow='0 0 14px #ff5f6d';
@@ -567,7 +568,7 @@ window.addEventListener('resize',()=>{
   try{await info()}catch(e){}
   await current();
   await history();
-  setInterval(current,15000);
+  setInterval(current,5000);
   setInterval(history,60000);
 })();
 </script>

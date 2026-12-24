@@ -958,6 +958,24 @@ update_proxmox_host() {
         return
     fi
 
+    # V195: existing NVIDIA DKMS installs need the corresponding default headers.
+    # Do not install a driver, change kernel tracks, remove packages or reboot.
+    local nvidia_dkms=0
+    if command -v dkms >/dev/null 2>&1 && dkms status -m nvidia 2>/dev/null | grep -q '^nvidia/'; then
+        nvidia_dkms=1
+        if [[ "$(dpkg-query -W -f='${db:Status-Status}' proxmox-default-kernel 2>/dev/null || true)" == installed ]]; then
+            if [[ "$(dpkg-query -W -f='${db:Status-Status}' proxmox-default-headers 2>/dev/null || true)" != installed ]]; then
+                if ! DEBIAN_FRONTEND=noninteractive apt-get --no-remove -y install proxmox-default-headers; then
+                    add_failure "Proxmox Host: NVIDIA-DKMS Header-Metapaket konnte nicht installiert werden"
+                    return
+                fi
+                add_update "Proxmox Host: NVIDIA-DKMS Standard-Kernel-Header verfolgt"
+            fi
+        else
+            add_manual "Proxmox Host: NVIDIA-DKMS erkannt; Header-Metapaket der verwendeten Kernel-Serie prüfen"
+        fi
+    fi
+
     if ! plan="$(apt-get -s dist-upgrade 2>&1)"; then
         add_failure "Proxmox Host: APT-Simulation fehlgeschlagen"
         return
@@ -995,6 +1013,10 @@ update_proxmox_host() {
         sort -V |
         tail -1
     )"
+
+    if (( nvidia_dkms )) && [[ -n "$newest" ]] && ! modinfo -k "$newest" nvidia >/dev/null 2>&1; then
+        add_failure "Proxmox Host: NVIDIA-Modul fehlt für Kernel ${newest}; vor Neustart DKMS und Header reparieren"
+    fi
 
     if [[ -f /var/run/reboot-required ]]; then
         add_manual "Proxmox Host: Neustart erforderlich"

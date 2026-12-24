@@ -360,7 +360,8 @@ def rapl_power(now):
     except Exception:
         pass
 
-    previous = state.get("rapl_zones", {})
+    boot = read_boot_id()
+    previous = state.get("rapl_zones", {}) if boot and state.get("rapl_boot_v195") == boot else {}
     current_state = {}
     result = {
         "package": None,
@@ -403,6 +404,7 @@ def rapl_power(now):
         if 0 <= watts <= 2000:
             result[key] = round(watts, 2)
 
+    state["rapl_boot_v195"] = boot
     state["rapl_zones"] = current_state
 
     try:
@@ -583,13 +585,87 @@ def pihole_stats():
         return None, None, None
 
 
+# PVE_METRICS_CLOCK_V195_BEGIN
+def quarantine_future_metrics(con, now):
+    """Preserve incorrectly future-dated samples outside the live history."""
+    with con:
+        con.execute("BEGIN IMMEDIATE")
+        con.execute(
+            "CREATE TABLE IF NOT EXISTS metrics_clock_quarantine ("
+            "id INTEGER PRIMARY KEY, ts INTEGER NOT NULL, "
+            "quarantined_at INTEGER NOT NULL, payload TEXT NOT NULL)"
+        )
+        cursor = con.execute("SELECT * FROM metrics WHERE ts > ?", (now,))
+        names = [col[0] for col in cursor.description]
+        rows = cursor.fetchall()
+        if rows:
+            con.executemany(
+                "INSERT INTO metrics_clock_quarantine (ts, quarantined_at, payload) VALUES (?, ?, ?)",
+                [(row[names.index("ts")], now, json.dumps(dict(zip(names, row)))) for row in rows],
+            )
+            con.execute("DELETE FROM metrics WHERE ts > ?", (now,))
+    return len(rows)
+
+
+def cpu_delta(previous, current):
+    # Linux guest/guest_nice are already included in user/nice.
+    names = ("user", "nice", "system", "idle", "iowait", "irq", "softirq", "steal")
+    try:
+        parts = {name: float(current.get(name, 0)) - float(previous.get(name, 0)) for name in names}
+        total = sum(parts.values())
+        if total <= 0 or any(not math.isfinite(v) or v < 0 for v in parts.values()):
+            return None
+        return (100.0 * (total - parts["idle"] - parts["iowait"]) / total,
+                100.0 * parts["iowait"] / total)
+    except (TypeError, ValueError, AttributeError):
+        return None
+
+
+def read_boot_id():
+    try:
+        return Path("/proc/sys/kernel/random/boot_id").read_text().strip()
+    except OSError:
+        return None
+
+
+def sample_cpu():
+    import tempfile
+    path = DB.parent / "cpu-sample-v195.json"
+    boot = read_boot_id()
+    clock = time.monotonic()
+    counters = dict(psutil.cpu_times()._asdict())
+    result = None
+    try:
+        previous = json.loads(path.read_text())
+        if boot and previous.get("boot") == boot and 0 < clock - previous["clock"] <= 120:
+            result = cpu_delta(previous["counters"], counters)
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        pass
+    if boot:
+        tmp = None
+        try:
+            fd, tmp = tempfile.mkstemp(prefix=".cpu-sample-", dir=path.parent)
+            with os.fdopen(fd, "w") as f:
+                json.dump({"boot": boot, "clock": clock, "counters": counters}, f)
+            os.replace(tmp, path)
+        finally:
+            if tmp and os.path.exists(tmp):
+                os.unlink(tmp)
+    if result is None:
+        cput = psutil.cpu_times_percent(interval=0.35)
+        iowait = float(getattr(cput, "iowait", 0.0))
+        result = (max(0.0, min(100.0, 100.0 - float(cput.idle) - iowait)), iowait)
+    return result
+
+
+# PVE_METRICS_CLOCK_V195_END
+
 def main():
     now = int(time.time())
     con = connect_db()
 
-    cput = psutil.cpu_times_percent(interval=0.35)
-    cpu_percent = max(0.0, min(100.0, 100.0 - float(cput.idle)))
-    iowait = float(getattr(cput, "iowait", 0.0))
+    quarantine_future_metrics(con, now)
+    cpu_percent, iowait = sample_cpu()
     load1, load5, load15 = os.getloadavg()
 
     mem = psutil.virtual_memory()
@@ -605,7 +681,7 @@ def main():
 
     prev = con.execute(
         "SELECT ts, net_rx_total, net_tx_total, disk_read_total, disk_write_total "
-        "FROM metrics ORDER BY ts DESC LIMIT 1"
+        "FROM metrics WHERE ts < ? ORDER BY ts DESC LIMIT 1", (now,)
     ).fetchone()
 
     rx_bps = tx_bps = rd_bps = wr_bps = 0.0
@@ -625,7 +701,7 @@ def main():
 
     hw = hardware_sensors()
 
-    rapl = rapl_power(now)
+    rapl = rapl_power(time.monotonic())
     cpu_power = rapl.get("package")
     cpu_core_power = rapl.get("core")
     uncore_power = rapl.get("uncore")

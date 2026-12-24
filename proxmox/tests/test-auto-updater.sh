@@ -66,6 +66,29 @@ update_proxmox_host
 [[ ! -e "$TMP/unsafe-host" ]]
 (( ${#MANUAL_ITEMS[@]} == 1 ))
 
+# NVIDIA-DKMS: add only the default header meta on a default kernel host.
+(
+    dkms() { echo "nvidia/580, sample-pve, x86_64: installed"; }
+    dpkg-query() { [[ "${*: -1}" == proxmox-default-kernel ]] && printf installed; }
+    apt-get() {
+        case "$*" in
+            update) return 0 ;;
+            "--no-remove -y install proxmox-default-headers") touch "$TMP/headers" ;;
+            "-s dist-upgrade") return 0 ;;
+            *) return 99 ;;
+        esac
+    }
+    find() { echo vmlinuz-sample-pve; }
+    uname() { echo sample-pve; }
+    modinfo() { return 1; }
+    add_update() { UPDATED_ITEMS+=("$1"); }
+    add_failure() { FAILED_ITEMS+=("$1"); }
+    FAILED_ITEMS=() UPDATED_ITEMS=() MANUAL_ITEMS=()
+    update_proxmox_host
+    [[ -e "$TMP/headers" ]]
+    [[ "${FAILED_ITEMS[*]}" == *"NVIDIA-Modul fehlt"* ]]
+)
+
 # Mock LXC package operations and reject removals there as well.
 pct() {
     if [[ "$1" == exec && "$4" == apt-get && "${5:-}" == -s ]]; then

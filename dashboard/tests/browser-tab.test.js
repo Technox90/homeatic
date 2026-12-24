@@ -16,7 +16,7 @@ const ctx=vm.createContext({
 });
 const expose=String.raw`
 globalThis.tabTest={
-  normalizeTabSettings,buildTabFrames,refreshTabTitle,setTabUpdateStatus,localHostPower,decimalTransferRate,v174Color,v174Bytes,v175Ratio,v175Percent,v176MB,v176SecuritySummary,v176HostDate,v177Storage,v177Capacity,
+  metricsAgeV195,normalizeTabSettings,buildTabFrames,refreshTabTitle,setTabUpdateStatus,localHostPower,decimalTransferRate,v174Color,v174Bytes,v175Ratio,v175Percent,v176MB,v176SecuritySummary,v176HostDate,v177Storage,v177Capacity,
   setMetrics(d,when=Date.now()){tabMetrics=d;tabMetricsTime=when},
   setPing(v){lastPing=v},
   setSettings(s){tabSettings=normalizeTabSettings(s)},
@@ -221,3 +221,11 @@ with patch.object(g['subprocess'],'run',side_effect=OSError()):
 `],{encoding:'utf8'});
 assert.equal(storagePython.status,0,storagePython.stderr);
 console.log('V177 physical LVM storage collection tests passed');
+
+// V195: a refreshed response containing an old sample must remain old.
+assert.equal(t.metricsAgeV195({ts:1000,age_s:47},123456789),47000);
+assert.equal(t.metricsAgeV195({ts:2000,age_s:-2841}),Infinity);
+assert.equal(t.metricsAgeV195({ts:1000},1010000),10000);
+assert.equal(t.metricsAgeV195({ts:2000},1010000),Infinity);
+assert.equal(t.metricsAgeV195({}),Infinity);
+console.log('V195: future and stale timestamps detected independent of browser clock');

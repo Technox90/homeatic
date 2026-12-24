@@ -139,3 +139,11 @@ Dokumentation:
 - Leistungskachel und Browser-Tab addieren die frische, separat erfasste NVIDIA-GPU-Leistung zum CPU-Package und DRAM (Teilmessung). CPU-Kerne/Uncore werden nicht zusätzlich zum Package gezählt. Liegt eine IPMI/DCMI-Gesamtmessung vor, bleibt sie unverändert. GPU-Watt werden separat angezeigt; unklare oder alte GPU-Messwerte werden nicht addiert. Der 15-Minuten-Verlauf trennt Messungen unterschiedlicher Sensor-Kombinationen.
 - Der verwaltete Dashboard-Updater ändert den installierten Collector nur an eindeutig bekannten Stellen (Syntaxprüfung, Backup, idempotent). Datenbank, Logo, Favicon und Einstellungen werden nicht ersetzt.
 - Tests: `python3 proxmox/tests/test-hardware-telemetry.py`, `node dashboard/tests/hardware-telemetry.test.js`.
+
+## V195 · Uhrzeitkorrektur und Live-Messdaten
+
+- Bei Uhrzeitsprüngen werden zukünftige SQLite-Messwerte transaktional aus der aktiven Historie in `metrics_clock_quarantine` archiviert, inklusive ursprünglicher vollständiger JSON-Zeile. API filtert nach Serverzeit; gültige Daten und Einstellungen bleiben erhalten.
+- Die CPU-Kachel misst über /proc/stat-Differenzen im 5-s-Abfrageintervall, der Verlauf aggregiert das vollständige Collector-Intervall. CPU-Sample und RAPL werden pro Boot monoton abgegrenzt; kurzfristige Lastspitzen können zwischen den Messungen weiterhin geglättet sein.
+- Die LIVE-Anzeige verwendet das tatsächliche Datenalter. Nach 45 s sichtbar als VERALTET; Hintergrund-Warnungen berücksichtigen weiterhin die Browser-Drosselung.
+- Managed Update aktualisiert nur bekannte Bereiche von app.py/collector.py, startet die beiden Messdienste neu und prüft die lokale API. Konfiguration, Logo, Favicon und gültige Historie bleiben erhalten.
+- Regression: `python3 proxmox/tests/test-clock-recovery.py`, Browser- und Ping-Tests.

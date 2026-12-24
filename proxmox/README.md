@@ -4,7 +4,15 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V194 · 22.12.2026**
+**Installationskandidat: V195 · 24.12.2026**
+
+## V195 · Uhrzeitkorrektur und Live-Messdaten
+
+- Der Collector verschiebt Zeilen mit einem Zeitstempel in der Zukunft innerhalb einer SQLite-Transaktion in `metrics_clock_quarantine` (vollständige ursprüngliche Zeile als JSON). Es wird keine reguläre Messhistorie gelöscht; falsch datierte Zeilen erscheinen nicht wieder, wenn die Uhr sie erreicht.
+- `/api/current` und `/api/history` beachten die aktuelle Serverzeit. Die API liefert `server_ts`, `age_s`, `fresh` und optional `cpu_live_percent`. Browser verwenden das Datenalter, nicht den Zeitpunkt der HTTP-Antwort; aktuelle CPU-Abfrage alle fünf Sekunden. Collector und Verlaufsdaten behalten den 15-s-Takt; CPU- und RAPL-Differenzen nutzen monotone Zeit und Boot-ID.
+- Verwaltetes Update patcht vorhandenes app.py und collector.py gezielt und sichert Programmdateien. Es startet nur Collector und Web-API neu, die Gäste bleiben unberührt. Erfolg erst bei frischer lokaler API. V194-Updater gegebenenfalls zweimal ausführen, da er zunächst seine eigene Version ersetzt.
+- Für bereits registriertes NVIDIA-DKMS auf dem Standard-Kernel installiert der Host-APT-Updater bei Bedarf das Header-Metapaket ohne Paketentfernung. Er warnt, wenn das NVIDIA-Modul zum neuen Kernel fehlt. Kein automatischer Treiberwechsel, Kernelwechsel oder Host-Neustart. Bei abweichendem Kernel-Zweig passendes Header-Metapaket manuell prüfen.
+- Tests: simulierte 47-minütige Uhrzeitkorrektur, Archivierung, Zeitfilter, CPU-Differenzen, Patch-Idempotenz und vorhandene GPU-/SMART-/Browser-Regressionen.
 
 ## V194 · GPU-Telemetrie und SMART-Gesundheit
 
@@ -482,6 +490,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V195 · Uhrzeitkorrektur und Live-Messdaten
+
+- Zukunftsdatierte Messwerte werden verlustfrei archiviert, Live-API und Zeitreihen filtern nach Serverzeit. CPU-Livewerte im 5-s-Takt, CPU-Verlauf und RAPL über monotone Messintervalle. Veraltete Werte werden eindeutig markiert; NVIDIA-DKMS-Header bei Standard-Kernel-Updates abgesichert.
+
 ### V194 · GPU-Leistung, SMART und Schutzstatus
 
 - GPU-Anzeige mit Temperatur und Auslastung; NVIDIA-Leistung wird ohne Doppelzählung zur Teilmessung addiert. SSD-Lebensdauer und Fail2Ban-Rahmen korrigiert.
@@ -498,8 +510,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 - Keine falschen „veraltet“-Meldungen im Hintergrund-Tab, CPU-Auslastung neben CPU-Temperatur, neues Diagramm „Gäste online“.
 
-### V190 · Verlauf-Diagramme verständlich, ohne Dopplungen und passend skaliert
-
-- Verlauf: klare Titel/Legenden, Symbole mit Erklärung (abschaltbar), keine Dopplungen, Skalierung je Messgröße, Beschriftung nicht mehr abgeschnitten.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

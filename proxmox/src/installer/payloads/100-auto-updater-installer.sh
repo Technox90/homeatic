@@ -36,7 +36,7 @@ fi
 # V146: Der Auto-Updater wird nicht mehr doppelt im Master-Installer gepflegt.
 # Die kanonische, separat getestete Version wird unten aus proxmox/tools installiert.
 
-TOOLS_REF="6b6cacb22a6025c08f8e0501eb1cce6dcf2bb7cd"
+TOOLS_REF="039cc2ed384a86dd1b142fb529f0e8ef74cc2d0d"
 TOOLS_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${TOOLS_REF}/proxmox/tools"
 TOOLS_CACHE="/home/downloads/proxmox/tools/${TOOLS_REF}"
 

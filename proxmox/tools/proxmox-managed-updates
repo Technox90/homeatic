@@ -165,6 +165,74 @@ def patch_dashboard_collector(text):
     compile(text,"collector.py","exec")
     return text
 
+def replace_known(text,before,after):
+    if text.count(after)==1:
+        return text
+    if text.count(before)!=1:
+        raise ValueError("V195: Quellanker fehlt oder ist mehrdeutig; kein Ueberschreiben lokaler Anpassungen")
+    return text.replace(before,after,1)
+
+
+def install_versioned_block(text,reference,marker,anchor):
+    begin="# "+marker+"_BEGIN"
+    end="# "+marker+"_END"
+    block=begin+extract(reference,begin,end)+end+"\n\n"
+    if begin in text:
+        if text.count(block)!=1:
+            raise ValueError("V195: unbekannter verwalteter Messdatenblock")
+        return text
+    return replace_known(text,anchor,block+anchor)
+
+
+def patch_dashboard_clock(collector,app,collector_reference,app_reference):
+    collector=install_versioned_block(collector,collector_reference,"PVE_METRICS_CLOCK_V195","def main():\n")
+    collector=replace_known(collector,
+        '    cput = psutil.cpu_times_percent(interval=0.35)\n'
+        '    cpu_percent = max(0.0, min(100.0, 100.0 - float(cput.idle)))\n'
+        '    iowait = float(getattr(cput, "iowait", 0.0))',
+        '    quarantine_future_metrics(con, now)\n    cpu_percent, iowait = sample_cpu()')
+    collector=replace_known(collector,
+        '"FROM metrics ORDER BY ts DESC LIMIT 1"\n    ).fetchone()',
+        '"FROM metrics WHERE ts < ? ORDER BY ts DESC LIMIT 1", (now,)\n    ).fetchone()')
+    collector=replace_known(collector,
+        '    previous = state.get("rapl_zones", {})',
+        '    boot = read_boot_id()\n    previous = state.get("rapl_zones", {}) if boot and state.get("rapl_boot_v195") == boot else {}')
+    collector=replace_known(collector,
+        '    state["rapl_zones"] = current_state',
+        '    state["rapl_boot_v195"] = boot\n    state["rapl_zones"] = current_state')
+    collector=replace_known(collector,'    rapl = rapl_power(now)','    rapl = rapl_power(time.monotonic())')
+    app=install_versioned_block(app,app_reference,"PVE_METRICS_FRESHNESS_V195",'@app.get("/api/current")\ndef current():\n')
+    for before,after in (
+        ('        cols = ",".join(FIELDS)\n        row = con.execute(\n'
+         '            f"SELECT {cols} FROM metrics ORDER BY ts DESC LIMIT 1"\n        ).fetchone()',
+         '        cols = ",".join(FIELDS)\n        now = int(time.time())\n        row = con.execute(\n'
+         '            f"SELECT {cols} FROM metrics WHERE ts <= ? ORDER BY ts DESC LIMIT 1", (now,)\n        ).fetchone()'),
+        ('        return jsonify(dict(zip(FIELDS, row)))','        return current_metrics_response(row, now)'),
+        ('        since = int(time.time()) - seconds','        now = int(time.time())\n        since = now - seconds'),
+        ('            WHERE ts >= ?','            WHERE ts >= ? AND ts <= ?'),
+        ('            (since,),','            (since, now),'),
+    ):
+        app=replace_known(app,before,after)
+    compile(collector,"collector.py","exec")
+    compile(app,"app.py","exec")
+    return collector,app
+
+
+def verify_dashboard_current():
+    """Only report a successful migration after the actual local API is fresh."""
+    for attempt in range(10):
+        try:
+            with urllib.request.urlopen("http://127.0.0.1:9105/api/current",timeout=3) as response:
+                data=json.load(response)
+            if data.get("fresh") is True and 0 <= data.get("age_s",float("inf")) <= 45:
+                report("INFO","Dashboard: API liefert aktuelle Messdaten ("+str(data["age_s"])+" s)")
+                return
+        except (OSError,ValueError,TypeError):
+            pass
+        time.sleep(2)
+    raise ValueError("Dashboard-API liefert nach dem Update keine aktuellen Messdaten")
+
+
 def dashboard_update(master,download):
     index=DASH/"index.html"
     overlay=DASH/"installer-update-v155.js"
@@ -183,6 +251,7 @@ def dashboard_update(master,download):
     css=download("dashboard/branding-v154.css").decode()
     js=download("dashboard/branding-v154.js").decode()
     new_index=dashboard_payload(text,css,js)
+    new_index=replace_known(new_index,"setInterval(current,15000);","setInterval(current,5000);")
     new_overlay=extract(master,'js="""(() => {\n','})();"""')
     new_overlay="(() => {\n"+new_overlay+"})();"
     if "proxmox-installer-update" not in new_overlay:
@@ -190,7 +259,12 @@ def dashboard_update(master,download):
     pairs=[(index,new_index.encode()),(overlay,new_overlay.encode())]
     collector=DASH.parent/"collector.py"
     safe_file(collector)
-    pairs.append((collector,patch_dashboard_collector(collector.read_text()).encode()))
+    app=DASH.parent/"app.py"
+    safe_file(app)
+    collector_text,app_text=patch_dashboard_clock(
+        patch_dashboard_collector(collector.read_text()),app.read_text(),
+        download("dashboard/collector.py").decode(),download("dashboard/app.py").decode())
+    pairs.extend(((collector,collector_text.encode()),(app,app_text.encode())))
     runtime=download("dashboard/views/runtime.js")
     if b"view-view-badge" not in runtime or b'createElement("span")' not in runtime or b"badge.remove()" not in runtime:
         raise ValueError("Theme-Runtime ungültig")
@@ -198,8 +272,12 @@ def dashboard_update(master,download):
         if target.is_file(): pairs.append((target,runtime))
     install_dashboard_ping(download)
     if replace_files(pairs,"dashboard"):
-        report("UPDATED","Dashboard: verwaltete Toolbar und Installer-Updateanzeige")
+        run(["systemctl","restart","pve-sensor-collector.service"],capture_output=True)
+        run(["systemctl","restart","pve-sensor-web.service"],capture_output=True)
+        verify_dashboard_current()
+        report("UPDATED","Dashboard: Zeitkorrektur, CPU-Livewerte und Messdaten-API")
     else:
+        verify_dashboard_current()
         report("INFO","Dashboard-Oberfläche aktuell")
 
 def kuma_update(master):

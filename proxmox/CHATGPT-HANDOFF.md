@@ -2,7 +2,7 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-Stand: 22.12.2026
+Stand: 24.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
 
@@ -13,12 +13,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V194
+- Aktueller Installationskandidat: V195
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V195: Zukunftsdatierte Messwerte werden verlustfrei archiviert, Live-API und Zeitreihen filtern nach Serverzeit. CPU-Livewerte im 5-s-Takt, CPU-Verlauf und RAPL über monotone Messintervalle. Veraltete Werte werden eindeutig markiert; NVIDIA-DKMS-Header bei Standard-Kernel-Updates abgesichert. Archiv `metrics_clock_quarantine` enthält vollständige JSON-Zeilen. Verwaltete Migration patcht app.py/collector.py und prüft nach Dienstneustart `/api/current`. Test `proxmox/tests/test-clock-recovery.py`. Keine Gäste-Neustarts.
 
 V194: GPU-Telemetrie aus PCI/Hwmon und NVIDIA-SMI (Nouveau-Temperatur, 0 % gültig), GPU-Zeile nur bei erkannter Hardware. `localHostPower` addiert frische NVIDIA-GPU-Leistung zu CPU-Package und DRAM; IPMI-Gesamtverbrauch nicht addieren, unbekannte/alte GPU-Werte nicht schätzen. `smart_health` trennt Lebensdauer (NVMe/validiertes Crucial-Micron-Attribut 202) und Gesundheit. `v194ManagedFrame` entfernt veraltete Theme-Warnrahmen; Fail2Ban ausschließlich anhand Schutzstatus und aktiver Sperren. Collector-Patch idempotent, keine Änderung an Logos, Einstellungen, Datenbank oder Treibern. Tests: `proxmox/tests/test-hardware-telemetry.py`, `dashboard/tests/hardware-telemetry.test.js`, Browser-Tab und Boot-Tests.
 
