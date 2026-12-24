@@ -218,13 +218,20 @@ def patch_dashboard_clock(collector,app,collector_reference,app_reference):
     return collector,app
 
 
+def patch_dashboard_cpu_v197(app,reference):
+    app=install_versioned_block(app,reference,"PVE_METRICS_CPU_IO_V197",'@app.get("/api/current")\ndef current():\n')
+    compile(app,"app.py","exec")
+    return app
+
+
 def verify_dashboard_current():
     """Only report a successful migration after the actual local API is fresh."""
     for attempt in range(10):
         try:
             with urllib.request.urlopen("http://127.0.0.1:9105/api/current",timeout=3) as response:
                 data=json.load(response)
-            if data.get("fresh") is True and 0 <= data.get("age_s",float("inf")) <= 45:
+            if (data.get("fresh") is True and 0 <= data.get("age_s",float("inf")) <= 45
+                    and "cpu_live_iowait_percent" in data and "cpu_live_percent" in data):
                 report("INFO","Dashboard: API liefert aktuelle Messdaten ("+str(data["age_s"])+" s)")
                 return
         except (OSError,ValueError,TypeError):
@@ -261,9 +268,11 @@ def dashboard_update(master,download):
     safe_file(collector)
     app=DASH.parent/"app.py"
     safe_file(app)
+    app_reference=download("dashboard/app.py").decode()
     collector_text,app_text=patch_dashboard_clock(
         patch_dashboard_collector(collector.read_text()),app.read_text(),
-        download("dashboard/collector.py").decode(),download("dashboard/app.py").decode())
+        download("dashboard/collector.py").decode(),app_reference)
+    app_text=patch_dashboard_cpu_v197(app_text,app_reference)
     pairs.extend(((collector,collector_text.encode()),(app,app_text.encode())))
     runtime=download("dashboard/views/runtime.js")
     if b"view-view-badge" not in runtime or b'createElement("span")' not in runtime or b"badge.remove()" not in runtime:
@@ -275,7 +284,7 @@ def dashboard_update(master,download):
         run(["systemctl","restart","pve-sensor-collector.service"],capture_output=True)
         run(["systemctl","restart","pve-sensor-web.service"],capture_output=True)
         verify_dashboard_current()
-        report("UPDATED","Dashboard: Zeitkorrektur, CPU-Livewerte und Messdaten-API")
+        report("UPDATED","Dashboard: CPU- und I/O-Livewerte, Oberfläche und Messdaten-API")
     else:
         verify_dashboard_current()
         report("INFO","Dashboard-Oberfläche aktuell")

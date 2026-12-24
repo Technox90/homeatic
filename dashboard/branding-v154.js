@@ -367,6 +367,25 @@ if(typeof bestPower==='function'){
     return [value,p.label];
   };
 }
+// Only combine paired values from one interval. Rounding can overshoot 100 by 0.01.
+function cpuLoadV197(d){
+  const valid=v=>v174Valid(v)&&v>=0&&v<=100;
+  const active=valid(d.cpu_percent)?d.cpu_percent:null;
+  const wait=valid(d.iowait_percent)?d.iowait_percent:null;
+  const paired=active!==null&&wait!==null&&active+wait<=100.02;
+  return {active,wait:paired?wait:null,total:paired?Math.min(100,active+wait):active,paired};
+}
+function applyCpuMeasurementV197(d,age){
+  const live=cpuLoadV197({cpu_percent:d.cpu_live_percent,iowait_percent:d.cpu_live_iowait_percent});
+  if(live.paired&&Number.isFinite(age)&&age>=0&&age<=45000&&d.fresh!==false){
+    d.cpu_percent=live.active;d.iowait_percent=live.wait;d.cpu_sample_v197='live';
+  }else{
+    // Older API/first request: use the coherent collector pair, never mix
+    // instantaneous CPU with a historical I/O value.
+    d.cpu_sample_v197='interval';
+  }
+  return d;
+}
 function buildTabFrames(mode,now=Date.now()){
   if(tabSettings.update&&tabUpdate&&now-tabUpdateTime<3600000){
     return ['Update verfügbar','Update V'+tabUpdate,tabName];
@@ -379,8 +398,9 @@ function buildTabFrames(mode,now=Date.now()){
   const usage=[];
   for(const [key,field,label] of [['cpu','cpu_percent','CPU'],['ram','ram_percent','RAM']]){
     if(!selected.includes(key))continue;
-    const value=tabNumber(d[field]);
-    if(value!==null)usage.push(label+' '+value+' %');
+    const cpu=key==='cpu'?cpuLoadV197(d):null;
+    const value=tabNumber(cpu?cpu.total:d[field]);
+    if(value!==null)usage.push((cpu?.paired?'CPU + I/O':label)+' '+value+' %');
   }
   if(usage.length)frames.push(usage.join(' | '));
   if(selected.includes('power')){
@@ -534,10 +554,10 @@ function v177Storage(sample,now=Date.now()){
  return {...s,kind:s.kind==='SSD'?'SSD':'Datenträger',percent:s.used/s.total*100};
 }
 function v177Capacity(n){return v176MB(n)}
-function v177Metric(label,detail,pct,color,foot){
+function v177Metric(label,detail,pct,color,foot,iconName=label.toLowerCase()){
  const e=document.createElement('div');e.className='v177Metric';
  const value=v174Span(v175Percent(pct),color);value.classList.add('v177Big');
- const row=v175Row(label,detail);if(warnPrefs.icons){row.firstChild.classList.add('v179MetricLabel');row.firstChild.prepend(v174Icon(label.toLowerCase()));}
+ const row=v175Row(label,detail);if(warnPrefs.icons){row.firstChild.classList.add('v179MetricLabel');row.firstChild.prepend(v174Icon(iconName));}
  e.append(row,value,v175Bar(pct,color));if(foot)e.append(v174Line(foot));return e;
 }
 // GPU-Zeilen sind nur bei erkannter Hardware bzw. vorhandener Telemetrie sichtbar.
@@ -567,10 +587,19 @@ function v194Smart(s){
 function v177RenderCompute(d){
  const card=document.getElementById('cpu')?.closest('.card');if(!card)return;const heading=card.querySelector('.label');if(heading){heading.replaceChildren();heading.hidden=true;}
  card.classList.add('v177Compute');
- const cc=v174Color(d.cpu_percent,usageStops()),rc=v174Color(d.ram_percent,usageStops(70,90));
- v175Set('cpu',v175Percent(d.cpu_percent),cc);
+ const load=cpuLoadV197(d),cc=v174Color(load.active,usageStops()),rc=v174Color(d.ram_percent,usageStops(70,90));
+ v175Set('cpu',v175Percent(load.total),cc);
  const top=document.createElement('div');top.className='v177Metrics';
- const gpu=v194Gpu(d),cpuMetric=v177Metric('CPU',v174Valid(d.cpu_freq)?(d.cpu_freq/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' GHz':'n/v',d.cpu_percent,cc,'');
+ const gpu=v194Gpu(d),cpuMetric=v177Metric(load.paired?'CPU + I/O':'CPU',v174Valid(d.cpu_freq)?(d.cpu_freq/1000).toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' GHz':'n/v',load.total,cc,'','cpu');
+ if(load.paired){
+  const bar=cpuMetric.children[2];bar.classList.add('v197CpuBar');
+  const segment=(pct,color)=>{const e=document.createElement('span');e.style.width=pct+'%';e.style.background=color;return e};
+  bar.replaceChildren(segment(load.active,'#60A5FA'),segment(Math.min(load.wait,100-load.active),'#A78BFA'));
+  const detail=document.createElement('div');detail.className='v197CpuDetail';
+  detail.append(v174Span('CPU: '+v175Percent(load.active),'#60A5FA'),v174Span('I/O: '+v175Percent(load.wait),'#A78BFA'));
+  cpuMetric.append(detail);
+  cpuMetric.title=(d.cpu_sample_v197==='live'?'Live-Messintervall':'Collector-Messintervall')+' · CPU aktiv: '+v175Percent(load.active)+' · I/O-Wartezeit: '+v175Percent(load.wait);
+ }
  top.append(cpuMetric,v177Metric('RAM',v174Bytes(d.ram_total),d.ram_percent,rc,'Belegt: '+v174Bytes(d.ram_used)));
  const temps=document.createElement('div');temps.className='v177Temps';
  for(const [name,value,stops] of [['CPU',d.cpu_temp,tempStops()],['Board',d.board_temp,tempStops()],['SSD',d.drive_temp,tempStops(50,70)]]){
@@ -718,7 +747,7 @@ function metricsStaleV191(now){
  return (lastMetrics?.fresh===false||now-lastMetricsAt>(hidden?180000:45000))&&now-resumeAtV191>20000;
 }
 function evaluateWarnings(d){
- const now=Date.now(),checks=[['CPU-Auslastung',d.cpu_percent,80,60],['RAM-Auslastung',d.ram_percent,90,60],['CPU-Temperatur',d.cpu_temp,76,10],['Board-Temperatur',d.board_temp,76,10],['SSD-Temperatur',d.drive_temp,70,10],['Systempartition',d.root_percent,80,30],['SSD-Belegung',v177Storage(lastPing)?.percent,80,30],['VM / LXC Speicher',v177Storage(lastPing)?.pool_percent,80,30],['Pi-hole-Blockrate',d.pihole_blocked_percent,60,30]];
+ const now=Date.now(),checks=[['CPU-Auslastung',d.cpu_percent,80,60],['I/O-Wartezeit',cpuLoadV197(d).wait,80,120],['RAM-Auslastung',d.ram_percent,90,60],['CPU-Temperatur',d.cpu_temp,76,10],['Board-Temperatur',d.board_temp,76,10],['SSD-Temperatur',d.drive_temp,70,10],['Systempartition',d.root_percent,80,30],['SSD-Belegung',v177Storage(lastPing)?.percent,80,30],['VM / LXC Speicher',v177Storage(lastPing)?.pool_percent,80,30],['Pi-hole-Blockrate',d.pihole_blocked_percent,60,30]];
  const smart=v194Smart(v177Storage(lastPing));
  if(smart.bad)checks.push(['SSD SMART-Gesundheit',1,1,0]);
  if(smart.remaining!==null)checks.push(['SSD-Verschleiß',100-smart.remaining,90,30]);
@@ -792,9 +821,7 @@ if(typeof getJSON==='function'){
     const data=await originalGetJSON.call(this,url,...args);
     if(typeof url==='string'&&url.split('?')[0]==='/api/current'&&data&&typeof data==='object'){
       const now=Date.now(),age=metricsAgeV195(data,now);
-      if(v174Valid(data.cpu_live_percent)&&data.cpu_live_percent>=0&&data.cpu_live_percent<=100&&age<=45000&&data.fresh!==false){
-        data.cpu_percent=data.cpu_live_percent;
-      }
+      applyCpuMeasurementV197(data,age);
       lastMetrics=data;lastMetricsAt=now-age;
       tabMetrics=data;tabMetricsTime=lastMetricsAt;refreshTabTitle();
     }
