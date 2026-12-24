@@ -78,7 +78,12 @@ assert.equal(power(combined,{...separate,gpu:{...separate.gpu,driver:'vfio-pci'}
 assert.equal(power(combined,{...separate,gpu:{...separate.gpu,power_w:null}},powerNow).value,20);
 assert.equal(power(combined,{...separate,gpu:{...separate.gpu,power_w:0}},powerNow).gpu,0);
 assert.equal(power(combined,{...separate,gpu:{...separate.gpu,power_w:-1}},powerNow).value,20);
-assert.match(power(combined,{...separate,gpu:{...separate.gpu,count:2}},powerNow).basis,/GPU \(1 von 2\)/);
+const two=power(combined,{...separate,gpu:{...separate.gpu,count:2,model:'NVIDIA Corporation [GeForce GTX 1070]'}},powerNow);
+assert.equal(two.value,55.04);
+assert.equal(two.gpuName,'NVIDIA GeForce GTX 1070');
+assert.equal(two.cpuName,'CPU gesamt');
+assert.doesNotMatch(two.label,/1 von 2/);
+assert.notEqual(two.basis,power(combined,separate,powerNow).basis);
 t.setMetrics(combined,powerNow);t.setPing(separate);
 assert.deepEqual(list(t.buildTabFrames('active',powerNow)),['Leistung 55,04 W']);
 assert.deepEqual(list(t.buildTabFrames('active',powerNow+121000)),['Dashboard EXAMPLE']);
