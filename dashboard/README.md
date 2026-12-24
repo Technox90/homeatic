@@ -154,3 +154,11 @@ Dokumentation:
 - Der Titel „Gemessene Leistung“ kennzeichnet die Summe verfügbarer Komponenten; „Gesamtleistung“ bleibt der IPMI/DCMI-Gesamtmessung vorbehalten. Der bisherige lange Teilmessungshinweis ist nur noch als Tooltip erreichbar. Die Anzahl erkannter GPUs wird nicht als Leistungszeile angezeigt.
 - Unbekannte Modelle fallen auf generische Namen zurück. CPU-Package, DRAM und separat gemessene NVIDIA-Leistung werden wie bisher ohne Doppelzählung kombiniert. Ältere oder fehlende GPU-Daten werden nicht addiert. Die Historie trennt unterschiedliche Messgrundlagen.
 - Browser- und Hardware-Telemetrietests prüfen Modellnamen, gemischte Intel/NVIDIA-Konfiguration, fehlende Sensoren und IPMI-Gesamtleistung.
+
+## V197 · CPU-Last und I/O-Wartezeit
+
+- CPU-Kachel und Browser-Tab zeigen CPU + I/O-Wartezeit bei gemeinsamem Messintervall, mit blau/violett geteiltem Balken. Aktive CPU und I/O bleiben getrennt messbar; CPU-Warnung basiert weiterhin auf aktiver CPU.
+- Live-Paar aus denselben /proc/stat-Differenzen, Rückfall auf das zusammengehörige Collector-Paar bei fehlendem Live-Paar. Keine Kombination unterschiedlich alter Werte.
+- I/O-Warnung getrennt bei 80 % über 120 s. CPU-Warnung wie bisher.
+- Die erste Aktualisierung vom alten Updater installiert die neue Oberfläche und die neuen Tools; der zweite Lauf installiert den API-Block.
+- Tests: Browser-Tab, Hardware-Telemetrie, Zeitkorrektur und idempotente V196→V197-Migration.

@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V196 · Proxmox Master Installer · 24.12.2026**
+**Aktueller Stand: V197 · Proxmox Master Installer · 24.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -137,6 +137,10 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V197 · CPU-Last und I/O-Wartezeit
+
+- CPU-Kachel und Browser-Tab zeigen CPU + I/O-Wartezeit bei gemeinsamem Messintervall, mit blau/violett geteiltem Balken. Aktive CPU und I/O bleiben getrennt messbar; CPU-Warnung basiert weiterhin auf aktiver CPU.
+
 ### V196 · Leistungskachel mit GPU-Modell
 
 - Gemessene Leistung mit automatischer Benennung der NVIDIA-GPU und erkannter Intel-CPU-Grafik. Der lange Teilmessungshinweis ist nur noch per Tooltip verfügbar. Bestehende Berechnung und echte Gesamtmessung bleiben unverändert.
@@ -152,9 +156,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V193 · Ping-Ziele untereinander mit Verlaufsgraph
 
 - Netzwerk-Karte: drei Ping-Ziele untereinander mit 30-Minuten-Verlaufsgraph.
-
-### V192 · Netzwerk-Karte: Download und Upload gleich groß
-
-- Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**

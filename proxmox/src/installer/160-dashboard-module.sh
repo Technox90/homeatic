@@ -4,7 +4,7 @@
 # Die komplette Dashboard-Logik liegt nicht mehr im Master-Installer.
 # Sie wird über einen unveränderlichen Git-Commit in /home/downloads gecacht
 # und anschließend mit source in den aktuellen Installer-Kontext eingebunden.
-PROXMOX_MODULE_REF="9a1a9ae8431454e0b1f95585bd8695e47d2d2fc2"
+PROXMOX_MODULE_REF="b1452ceb8fcd6240b5959326a7c980018cdfb4b2"
 PROXMOX_MODULE_RAW_BASE="https://raw.githubusercontent.com/Technox90/homeatic/${PROXMOX_MODULE_REF}/proxmox/modules"
 
 load_proxmox_module_v140() {

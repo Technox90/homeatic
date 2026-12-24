@@ -4,7 +4,14 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V196 · 24.12.2026**
+**Installationskandidat: V197 · 24.12.2026**
+
+## V197 · CPU-Last und I/O-Wartezeit
+
+- CPU-Kachel und Browser-Tab zeigen CPU + I/O-Wartezeit bei gemeinsamem Messintervall, mit blau/violett geteiltem Balken. Aktive CPU und I/O bleiben getrennt messbar; CPU-Warnung basiert weiterhin auf aktiver CPU.
+- Live-Paar per gemeinsamem /proc/stat-Intervall; bei alter API, erster Messung oder ungültigen Deltas wird das zusammengehörige Collector-Paar verwendet. Keine Mischung von Live-CPU und historischem I/O.
+- I/O-Warnung separat ab 80 % über 120 s; bestehende CPU-Warnschwelle bleibt unverändert. Verlauf bleibt getrennt.
+- Einmalige Migration V196 → V197: Bei einem älteren laufenden Managed-Updater zuerst die neuen Update-Werkzeuge und die Oberfläche installieren, anschließend denselben Managed-Updater erneut ausführen, um das neue API-Modul zu installieren und zu prüfen. Der erste Lauf zeigt konsistente Collector-Werte. Bei aktivierten verwalteten Installer-/Dashboard-Updates: `flock -n /run/proxmox-auto-updater.lock bash -c "/usr/local/sbin/proxmox-managed-updates && /usr/local/sbin/proxmox-managed-updates"`. Kein Host-Neustart.
 
 ## V196 · Leistungskachel mit GPU-Modell
 
@@ -497,6 +504,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V197 · CPU-Last und I/O-Wartezeit
+
+- CPU-Kachel und Browser-Tab zeigen CPU + I/O-Wartezeit bei gemeinsamem Messintervall, mit blau/violett geteiltem Balken. Aktive CPU und I/O bleiben getrennt messbar; CPU-Warnung basiert weiterhin auf aktiver CPU.
+
 ### V196 · Leistungskachel mit GPU-Modell
 
 - Gemessene Leistung mit automatisch erkannten Grafikkartenmodellen. Dauerhafter Teilmessungshinweis entfällt; tatsächliche Summe bleibt unverändert.
@@ -512,9 +523,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V193 · Ping-Ziele untereinander mit Verlaufsgraph
 
 - Netzwerk-Karte: drei Ping-Ziele untereinander mit 30-Minuten-Verlaufsgraph.
-
-### V192 · Netzwerk-Karte: Download und Upload gleich groß
-
-- Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

@@ -13,12 +13,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V196
+- Aktueller Installationskandidat: V197
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V197: `cpu_live_iowait_percent` ergänzt CPU-Livewert aus demselben Delta; JS kombiniert nur gültige Paare (sonst Collector-Intervall). CPU + I/O im Titel, separate blaue/lila Segmente und Beschriftung, CPU-Warnung aktiv-only, neue I/O-Warnung ab 80 % für 120 s. V195-Block bleibt unverändert; `patch_dashboard_cpu_v197` installiert separaten Block. Beim Upgrade von V196 zwei Managed-Update-Läufe, da der zuerst laufende alte Helper die neue Funktion noch nicht ausführt.
 
 V196: Leistungskachel zeigt automatisch erkannte NVIDIA-Modellnamen und ggf. Intel-CPU-Grafik im Package-Label. Lange Meldung nur als Tooltip; keine Änderung der Wattberechnung. Pin-Kette für Installation und Updates zusammen mit V196 ausgeliefert.
 
