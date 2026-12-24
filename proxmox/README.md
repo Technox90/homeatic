@@ -4,7 +4,14 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V195 · 24.12.2026**
+**Installationskandidat: V196 · 24.12.2026**
+
+## V196 · Leistungskachel mit GPU-Modell
+
+- Automatische Modellbezeichnungen für separat gemessene NVIDIA-Karten und erkannte Intel-CPU-Grafik; kein dauerhaft sichtbarer Hinweis „GPU (1 von 2)“ oder langer Teilmessungstext.
+- Titel „Gemessene Leistung“ bzw. „Gesamtleistung“ (IPMI/DCMI). Messumfang als Tooltip; keine zusätzlichen Schätzwerte oder Doppelzählung.
+- Verwaltetes Update und Erstinstallation verwenden die aktualisierten, festgepinnten Dateien. Keine Änderung an Gäste-Konfiguration, Treibern, Logos, Einstellungen oder vorhandener Messhistorie.
+- Regression: GPU-Identifikation, Browser-Tab, Hardware-Telemetrie, Ping-Verlauf und bestehende Update-/Uhrzeit-Tests.
 
 ## V195 · Uhrzeitkorrektur und Live-Messdaten
 
@@ -490,6 +497,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V196 · Leistungskachel mit GPU-Modell
+
+- Gemessene Leistung mit automatisch erkannten Grafikkartenmodellen. Dauerhafter Teilmessungshinweis entfällt; tatsächliche Summe bleibt unverändert.
+
 ### V195 · Uhrzeitkorrektur und Live-Messdaten
 
 - Zukunftsdatierte Messwerte werden verlustfrei archiviert, Live-API und Zeitreihen filtern nach Serverzeit. CPU-Livewerte im 5-s-Takt, CPU-Verlauf und RAPL über monotone Messintervalle. Veraltete Werte werden eindeutig markiert; NVIDIA-DKMS-Header bei Standard-Kernel-Updates abgesichert.
@@ -505,10 +516,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V192 · Netzwerk-Karte: Download und Upload gleich groß
 
 - Netzwerk-Karte: Download und Upload gleich groß nebeneinander.
-
-### V191 · Dashboard aktuell im Hintergrund-Tab, neue Diagramm-Anordnung, „Gäste online“
-
-- Keine falschen „veraltet“-Meldungen im Hintergrund-Tab, CPU-Auslastung neben CPU-Temperatur, neues Diagramm „Gäste online“.
-
 
 **[Vollständige Versionshistorie](HISTORY.md)**

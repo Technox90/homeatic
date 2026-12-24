@@ -66,6 +66,35 @@ class Tests(unittest.TestCase):
             self.assertIsNone(gpu["util"])
             self.assertIsNone(gpu["power_w"])
 
+    def test_gpu_cpu_graphics_identity(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root=pathlib.Path(tmp)
+            for address,vendor,driver in (
+                ("0000:00:02.0","0x8086","i915"),
+                ("0000:03:00.0","0x10de","nvidia"),
+                ("0000:04:00.0","0x8086","xe"),
+            ):
+                dev=root/address
+                dev.mkdir()
+                (dev/"class").write_text("0x030000")
+                (dev/"vendor").write_text(vendor)
+                (dev/"driver").symlink_to(root/"drivers"/driver)
+            models={
+                "0000:00:02.0":"Intel Corporation [UHD Graphics 630]",
+                "0000:03:00.0":"NVIDIA Corporation [GeForce GTX 1070]",
+                "0000:04:00.0":"Intel Corporation [Arc A770]",
+            }
+            def reply(args):
+                if args[0]=="lspci":
+                    return types.SimpleNamespace(returncode=0,stdout=args[-1]+" VGA compatible controller: "+models[args[-1]])
+                return types.SimpleNamespace(returncode=0,stdout="43, 0, 27, 35.04, 0, 8192")
+            with patch.object(ping,"command",side_effect=reply):
+                gpu=ping.gpu_sample(root)
+            self.assertEqual(gpu["count"],3)
+            self.assertEqual(gpu["model"],models["0000:03:00.0"])
+            self.assertEqual(gpu["intel_cpu_graphics"],models["0000:00:02.0"])
+            self.assertEqual(gpu["power_w"],35.04)
+
     def test_collector_nouveau(self):
         sample={"nouveau-pci-0300":{"temp1":{"temp1_input":43},"fan1":{"fan1_input":902}}}
         with patch.object(collector,"sensors_json",return_value=sample),patch.object(collector.psutil,"sensors_temperatures",return_value={}):

@@ -94,6 +94,7 @@ def read_number(path, scale=1, low=0, high=1e15):
 def gpu_sample(pci_root=Path("/sys/bus/pci/devices")):
     """Discover bound and passthrough GPUs. Read only existing, optional sensors."""
     gpus=[]
+    intel_cpu_graphics=None
     for dev in sorted(pci_root.glob("*")):
         try:
             if int((dev/"class").read_text().strip(),16)>>16 != 0x03:
@@ -129,11 +130,15 @@ def gpu_sample(pci_root=Path("/sys/bus/pci/devices")):
                         if n is not None:row[key]=n*scale
         if row["vram_total"] is not None and (row["vram_total"]<=0 or row["vram_used"] is not None and row["vram_used"]>row["vram_total"]):
             row["vram_used"]=row["vram_total"]=None
+        # Intel CPU graphics are enumerated at the integrated display function.
+        # Do not classify discrete Intel PCIe cards as part of the CPU package.
+        if vendor=="0x8086" and dev.name.endswith(":00:02.0"):
+            intel_cpu_graphics=row["model"]
         gpus.append(row)
     if not gpus:return None
     # Prefer the GPU with accessible telemetry. Stable order for multiple devices.
     primary=max(gpus,key=lambda x:(x["driver"]!="vfio-pci",x["temp"] is not None,x["util"] is not None))
-    return {**primary,"count":len(gpus)}
+    return {**primary,"count":len(gpus),"intel_cpu_graphics":intel_cpu_graphics}
 
 def smart_health(data, returncode=0):
     """Distinguish SMART health from estimated endurance; raw ATA attributes are vendor specific."""

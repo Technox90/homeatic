@@ -325,6 +325,16 @@ function decimalTransferRate(v){
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',historyTick);else historyTick();
  window.setInterval(historyTick,2000);
  window.addEventListener('storage',e=>{if(e.key===historyPrefsKey){historyPrefs={...historyDefaults,...(readLocal(historyPrefsKey,{})||{})};document.querySelectorAll('[data-v190-pref]').forEach(i=>{i.checked=!!historyPrefs[i.dataset.v190Pref]});saveHistoryPrefs()}});
+function powerGpuModel(model,fallback='GPU'){
+  if(typeof model!=='string'||!model.trim())return fallback;
+  const raw=model.replace(/\s*\(rev [^)]+\)\s*$/i,'').trim();
+  const bracket=raw.match(/\[([^\]]+)\]\s*$/);
+  const vendor=/^NVIDIA\b/i.test(raw)?'NVIDIA':/^Intel\b/i.test(raw)?'Intel':null;
+  let name=bracket?bracket[1]:raw.replace(/^((?:NVIDIA|Intel)) Corporation\s+/i,'$1 ');
+  if(vendor&&!name.toLowerCase().startsWith(vendor.toLowerCase()+' '))name=vendor+' '+name;
+  if(vendor==='Intel')name=name.replace(/UHD Graphics (\d+)/i,'UHD $1');
+  return name||fallback;
+}
 function localHostPower(d,sample=lastPing,now=Date.now()){
   const valid=v=>typeof v==='number'&&Number.isFinite(v)&&v>=0;
   // PCI-bound NVIDIA telemetry from the host ping service identifies a separate
@@ -332,20 +342,23 @@ function localHostPower(d,sample=lastPing,now=Date.now()){
   const age=now-Date.parse(sample?.gpu_checked||'');
   const g=Number.isFinite(age)&&age>=0&&age<=90000?sample?.gpu:null;
   const gpu=g?.driver==='nvidia'&&valid(g.power_w)&&g.power_w<=2000?g.power_w:null;
-  const gpuName=Number.isSafeInteger(g?.count)&&g.count>1?'GPU (1 von '+g.count+')':'GPU';
+  const gpuName=powerGpuModel(g?.model);
+  const cpuName=g?.intel_cpu_graphics?'CPU inkl. '+powerGpuModel(g.intel_cpu_graphics,'Intel-Grafik'):'CPU gesamt';
   // IPMI/DCMI measures the complete server: never add component readings to it.
-  if(valid(d.system_power_w))return {value:d.system_power_w,total:true,label:'Gesamtserver via IPMI/DCMI',basis:'IPMI',gpu,gpuName,parts:[]};
+  if(valid(d.system_power_w))return {value:d.system_power_w,total:true,label:'Gesamtserver via IPMI/DCMI',basis:'IPMI',gpu,gpuName,cpuName,parts:[]};
   const parts=[];
   if(valid(d.cpu_power_w))parts.push(['CPU-Package',d.cpu_power_w]);
   else if(valid(d.cpu_core_power_w))parts.push(['CPU-Kerne',d.cpu_core_power_w]);
   else if(valid(d.uncore_power_w))parts.push(['Uncore',d.uncore_power_w]);
   // This collector exposes the separate Intel RAPL DRAM domain.
   if(valid(d.dram_power_w))parts.push(['DRAM',d.dram_power_w]);
-  if(gpu!==null)parts.push([gpuName,gpu]);
+  if(gpu!==null)parts.push(['GPU',gpu]);
   else if(!parts.length&&valid(d.gpu_power_w))parts.push(['GPU (nicht zugeordnet)',d.gpu_power_w]);
-  if(!parts.length)return {value:null,total:false,label:'Keine lokale Watt-Messquelle verfügbar',basis:'',gpu,gpuName,parts:[]};
-  const basis=parts.map(p=>p[0]).join(' + ');
-  return {value:parts.reduce((sum,p)=>sum+p[1],0),total:false,label:'Teilmessung: '+basis+' · Gesamtverbrauch nicht messbar',basis,gpu,gpuName,parts};
+  if(!parts.length)return {value:null,total:false,label:'Keine lokale Watt-Messquelle verfügbar',basis:'',gpu,gpuName,cpuName,parts:[]};
+  const scope=parts.map(p=>p[0]).join(' + ');
+  // Keep history separate when the measured GPU or detected device count changes.
+  const basis=parts.map(p=>p[0]==='GPU'?'GPU ('+gpuName+'; '+(g?.count??'?')+')':p[0]).join(' + ');
+  return {value:parts.reduce((sum,p)=>sum+p[1],0),total:false,label:'Teilmessung: '+scope+' · Gesamtverbrauch nicht messbar',basis,gpu,gpuName,cpuName,parts};
 }
 if(typeof bestPower==='function'){
   bestPower=function(d){
@@ -481,12 +494,15 @@ function v175PowerGraph(d){
  }
  // Do not mix samples taken with different sets of power sensors.
  const rows=v175PowerHistory.filter(x=>x.basis===p.basis);
- const c=v174Card('power','Leistung','cpu');if(!c)return;
+ const c=v174Card('power',p.total?'Gesamtleistung':'Gemessene Leistung','cpu');if(!c)return;
  v175Set('power',v174Valid(p.value)?watt(p.value):'n/v',vp.white);
- const details=[v174Line(p.label)];
- if(p.gpu!==null){
-  const breakdown=p.total?[[p.gpuName,p.gpu]]:p.parts;
-  for(const [name,value] of breakdown)details.push(v175Row(name==='CPU-Package'?'CPU gesamt':name==='DRAM'?'Arbeitsspeicher':name,watt(value)));
+ // Keep the measurement scope accessible without a permanent explanatory line.
+ c.title=p.label;
+ const details=[];
+ const breakdown=p.total?(p.gpu!==null?[['GPU',p.gpu]]:[]):p.parts;
+ for(const [name,value] of breakdown){
+  const label=name==='CPU-Package'?p.cpuName:name==='DRAM'?'Arbeitsspeicher':name==='GPU'?p.gpuName:name;
+  const row=v175Row(label,watt(value));row.classList.add('v196PowerRow');row.title=label+': '+watt(value);details.push(row);
  }
  if(rows.length<2){v174Sub('powerSub',...details);return}
  const min=Math.min(...rows.map(x=>x.v)),max=Math.max(...rows.map(x=>x.v));

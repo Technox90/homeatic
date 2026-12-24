@@ -2,13 +2,20 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-> **Aktueller Stand: V195 · 24.12.2026**  
+> **Aktueller Stand: V196 · 24.12.2026**  
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+24.12.2026 – V196 · Leistungskachel mit GPU-Modell
+------------------------------------------------------
+- PCI-Erkennung benennt integrierte Intel-CPU-Grafik ohne Verwechslung mit diskreten Intel-Karten; Leistung einer separat per NVIDIA-Treiber gemessenen Grafikkarte wird mit Modell angezeigt.
+- Lange Teilmessungsmeldung nicht mehr in der Kachel; Messumfang bleibt im Tooltip, Titel unterscheidet Komponentenmessung von IPMI/DCMI-Gesamtmessung. Keine Doppelzählung, künstlichen Schätzwerte oder Änderung am Leistungsaggregat.
+- Fehlende oder alte GPU-Daten werden nicht addiert. Schrift bleibt auf schmalen Karten lesbar. Verlauf trennt verschiedene Messgrundlagen.
+- Installations- und Tool-Pins nachgezogen; bestehende verwaltete Updates behalten Logs, lokale Konfiguration, Branding und historische Daten. Kein Host-Neustart. Tests: Browser-Tab, GPU/SMART, Ping-Verlauf sowie vorhandene CI-Regressionen.
 
 24.12.2026 – V195 · Uhrzeitkorrektur und Live-Messdaten
 ------------------------------------------------------

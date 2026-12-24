@@ -263,3 +263,8 @@ body.dashboardToolbarFixed .top .brand h1{text-align:center!important;overflow-w
 .v177Temps.v194WithGpu>.v194GpuUsage{grid-column:2 / 4;grid-row:2;border-left:0;min-width:0;align-self:end;gap:4px;padding:0 6px}
 .v194GpuUsage>.v194GpuValue{font-size:clamp(22px,3vw,36px);font-weight:750;line-height:1.04;white-space:nowrap;letter-spacing:-.03em}
 .v194GpuUsage>.v175Bar{width:100%;margin-top:0}
+
+/* Power breakdown: long detected GPU model names must not displace watt values. */
+.v196PowerRow{flex-wrap:nowrap}
+.v196PowerRow>span:first-child{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.v196PowerRow>span:last-child{flex-shrink:0}
