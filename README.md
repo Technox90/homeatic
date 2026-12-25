@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V197 · Proxmox Master Installer · 24.12.2026**
+**Aktueller Stand: V198 · Proxmox Master Installer · 25.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -137,6 +137,10 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V198 · Windows-IPv6 und Paperless-GPU-Zeitzonenabgleich
+
+- Windows-VMs werden von der Linux-spezifischen IPv6-Synchronisierung ausgenommen. Paperless mit Ollama-GPU-Override wird bei korrekten Zeitzonen ohne unnötige Warnung geprüft; echte Konfigurationsfehler bleiben sichtbar.
+
 ### V197 · CPU-Last und I/O-Wartezeit
 
 - CPU-Kachel und Browser-Tab zeigen CPU + I/O-Wartezeit bei gemeinsamem Messintervall, mit blau/violett geteiltem Balken. Aktive CPU und I/O bleiben getrennt messbar; CPU-Warnung basiert weiterhin auf aktiver CPU.
@@ -152,9 +156,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V194 · GPU-Leistung, SMART und Schutzstatus
 
 - GPU-Anzeige mit Temperatur und Auslastung; NVIDIA-Leistung wird ohne Doppelzählung zur Teilmessung addiert. SSD-Lebensdauer und Fail2Ban-Rahmen korrigiert.
-
-### V193 · Ping-Ziele untereinander mit Verlaufsgraph
-
-- Netzwerk-Karte: drei Ping-Ziele untereinander mit 30-Minuten-Verlaufsgraph.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
