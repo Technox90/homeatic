@@ -86,6 +86,9 @@ jobs:
           assert 'proxmox-managed-updates --ipv6-sync' in s
           PY
 
+      - name: V198 Windows IPv6 and GPU Compose timezone regression tests
+        run: python3 proxmox/tests/test_managed_update_guards.py
+
       - name: V156 managed component update offline checks
         run: |
           python3 -m py_compile proxmox/tools/proxmox-managed-updates
