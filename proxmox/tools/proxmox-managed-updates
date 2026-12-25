@@ -396,12 +396,30 @@ base=pathlib.Path(directory)
 os.chdir(base)
 files=[base/name for name in ("compose.yaml","compose.yml","docker-compose.yaml","docker-compose.yml") if (base/name).exists()]
 overrides=[base/name for name in ("compose.override.yaml","compose.override.yml","docker-compose.override.yaml","docker-compose.override.yml") if (base/name).exists()]
-if len(files)!=1 or overrides or os.environ.get("COMPOSE_FILE"):
+if len(files)!=1 or len(overrides)>1 or os.environ.get("COMPOSE_FILE"):
     raise SystemExit("Compose-Layout nicht eindeutig")
 path=files[0]
+for item in files+overrides:
+    item_st=item.lstat()
+    if not stat.S_ISREG(item_st.st_mode) or item_st.st_uid!=0 or item_st.st_mode & 0o022 or item.resolve()!=item:
+        raise SystemExit("Compose-Datei nicht root-geschützt")
 st=path.lstat()
-if not stat.S_ISREG(st.st_mode) or st.st_uid!=0 or st.st_mode & 0o022 or path.resolve()!=path:
-    raise SystemExit("Compose-Datei nicht root-geschützt")
+# The Paperless GPU reservation is kept in an additional Compose file.
+# Unrecognised overrides are never modified by timezone maintenance.
+gpu_override="""services:
+  ollama:
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: 1
+              capabilities: [gpu]"""
+def significant_lines(text):
+    return [line.rstrip() for line in text.splitlines() if line.strip() and not line.lstrip().startswith("#")]
+known_gpu_override=(service=="webserver" and directory=="/opt/paperless" and len(overrides)==1
+                    and significant_lines(overrides[0].read_text())==significant_lines(gpu_override))
+config_files={str(path),",".join(str(p) for p in files+overrides)}
 def docker(*args):
     p=subprocess.run(["docker",*args],capture_output=True,text=True,timeout=60)
     if p.returncode: raise RuntimeError("Docker-Befehl fehlgeschlagen: "+args[0])
@@ -418,13 +436,15 @@ ids=docker("compose","ps","-q",service).split()
 if len(ids)!=1: raise SystemExit("Genau ein laufender Dienst erforderlich")
 details=json.loads(docker("inspect",ids[0]))[0]
 labels=details["Config"].get("Labels") or {}
-if labels.get("com.docker.compose.service")!=service or labels.get("com.docker.compose.project.working_dir")!=directory or labels.get("com.docker.compose.project.config_files")!=str(path):
+if labels.get("com.docker.compose.service")!=service or labels.get("com.docker.compose.project.working_dir")!=directory or labels.get("com.docker.compose.project.config_files") not in config_files:
     raise SystemExit("Laufender Docker-Dienst passt nicht zur verwalteten Compose-Datei")
 runtime=dict(entry.split("=",1) for entry in details["Config"].get("Env",[]) if "=" in entry)
 desired={key:zone for key in keys}
 if all(env.get(k)==v and runtime.get(k)==v for k,v in desired.items()):
     print("CURRENT")
     sys.exit(0)
+if overrides and not known_gpu_override:
+    raise SystemExit("Unbekannter Compose-Override; Zeitzonenänderung manuell prüfen")
 old=path.read_text()
 new=old
 if any(env.get(k)!=v for k,v in desired.items()):
@@ -648,6 +668,11 @@ def ipv6_targets(cfg):
                     continue
                 targets.append((kind, guest_id, status, iface, ""))
             else:
+                ostype_match=re.search(r"(?m)^ostype:\s*(\S+)\s*$",config)
+                ostype=ostype_match.group(1).lower() if ostype_match else ""
+                if ostype.startswith("win") or ostype in ("w2k","w2k3","w2k8","wxp","wvista"):
+                    report("INFO", f"VM {guest_id}: Windows-Gast; IPv6 wird separat verwaltet")
+                    continue
                 mac = net0[1].split(",", 1)[0].split("=")[-1].lower()
                 if not re.fullmatch(r"[0-9a-f]{2}(:[0-9a-f]{2}){5}", mac):
                     report("MANUAL", f"VM {guest_id}: MAC-Adresse nicht eindeutig")
