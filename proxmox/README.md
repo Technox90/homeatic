@@ -4,7 +4,15 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V197 · 24.12.2026**
+**Installationskandidat: V198 · 25.12.2026**
+
+## V198 · Windows-IPv6 und Paperless-GPU-Zeitzonenabgleich
+
+- Windows-VMs mit explizitem Windows-OSType werden von der Linux-spezifischen lokalen ULA-Synchronisierung ausgenommen; ein fehlender QEMU Guest Agent löst dafür keine unnötige manuelle IPv6-Warnung aus. Windows-Adressen werden separat verwaltet; Linux-Gäste, IPv4, Gateway und DNS bleiben unverändert.
+- Der zentrale Docker-Zeitzonenabgleich berücksichtigt eine eindeutig identifizierte, root-geschützte Compose-Basisdatei mit höchstens einem Override. Stimmen Soll- und Laufzeitwerte überein, bleibt der Stack unverändert. Basisdatei- und kombinierte Compose-Labels werden akzeptiert.
+- Bei einer notwendigen Zeitzonenänderung darf ausschließlich der bekannte GPU-Override von Paperless/Ollama vorhanden sein; das effektive Compose-Modell muss bis auf die vorgesehenen Zeitzonenwerte unverändert bleiben. Nur der betroffene Dienst kann neu erstellt werden, kein Pull und keine Änderung am GPU-Override. Unbekannte Overrides werden bei Schreibbedarf weiterhin abgelehnt.
+- NVIDIA: bestehende lokale GPU-Startdienste und Gerätezuordnungen bleiben unverändert; eine separate lokale Startkorrektur mit Wiederholungsversuchen wurde im laufenden Betrieb geprüft, der Kaltstarttest steht noch aus. Keine automatische Treiberinstallation, kein Host-Neustart.
+- Auslieferung: `TOOLS_REF` zeigt auf den Commit mit dem korrigierten Managed-Updater; beim normalen Update mit aktivierter Installer-Option werden die Werkzeuge vor IPv6- und Docker-Prüfungen aktualisiert. Regressionstests: `proxmox/tests/test_managed_update_guards.py` (Windows/Linux, GPU-Override, unbekannte Overrides, unveränderte Konfiguration).
 
 ## V197 · CPU-Last und I/O-Wartezeit
 
@@ -504,6 +512,10 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V198 · Windows-IPv6 und Paperless-GPU-Zeitzonenabgleich
+
+- Windows-VMs werden von der Linux-spezifischen IPv6-Synchronisierung ausgenommen. Paperless mit Ollama-GPU-Override wird bei korrekten Zeitzonen ohne unnötige Warnung geprüft; echte Konfigurationsfehler bleiben sichtbar.
+
 ### V197 · CPU-Last und I/O-Wartezeit
 
 - CPU-Kachel und Browser-Tab zeigen CPU + I/O-Wartezeit bei gemeinsamem Messintervall, mit blau/violett geteiltem Balken. Aktive CPU und I/O bleiben getrennt messbar; CPU-Warnung basiert weiterhin auf aktiver CPU.
@@ -519,9 +531,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V194 · GPU-Leistung, SMART und Schutzstatus
 
 - GPU-Anzeige mit Temperatur und Auslastung; NVIDIA-Leistung wird ohne Doppelzählung zur Teilmessung addiert. SSD-Lebensdauer und Fail2Ban-Rahmen korrigiert.
-
-### V193 · Ping-Ziele untereinander mit Verlaufsgraph
-
-- Netzwerk-Karte: drei Ping-Ziele untereinander mit 30-Minuten-Verlaufsgraph.
 
 **[Vollständige Versionshistorie](HISTORY.md)**
