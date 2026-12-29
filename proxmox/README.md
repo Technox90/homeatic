@@ -4,7 +4,23 @@ Modularer Komplett-Installer für Proxmox VE.
 
 ## Aktueller Stand
 
-**Installationskandidat: V198 · 25.12.2026**
+**Installationskandidat: V199 · 29.12.2026**
+
+## Installationsempfehlung (Host-RAM)
+
+| Konfiguration | Empfohlener Mindest-RAM |
+|---|---:|
+| Proxmox mit Linux-Diensten und Home Assistant, ohne Windows-VM | 32 GB |
+| Zusätzlich mit Windows-VM | 42 GB |
+| Weitere VMs oder intensive KI-Nutzung | 64 GB oder mehr empfohlen |
+
+Die Werte sind Planungsempfehlungen, keine Installationssperren oder Garantie bei gleichzeitiger Spitzenlast. LXC-RAM-Limits sind keine vollständigen physischen Reservierungen. VM-RAM, Host-Reserve, zusätzliche Dienste und gleichzeitig geladene Ollama-Modelle berücksichtigen. Alle Gastwerte sind anpassbar.
+
+## V199 · RAM-Standards und Installationsempfehlung
+
+- Neue RAM-Standards: Home Assistant 8 GB (fest), Paperless/Ollama 16 GB, Pi-hole 1 GB, Uptime Kuma 2 GB, Stirling PDF 4 GB, Vaultwarden 1 GB, KitchenOwl 2 GB, PVE-UPS 512 MiB; Windows weiterhin 8 GB. Speedtest Tracker und Scrutiny bleiben optional verfügbar.
+- Bestehende Gäste und gespeicherte Profilwerte werden nicht automatisch verändert; keine Löschung und kein Neustart durch diese Versionsänderung. Die 512-MiB-Untergrenze gilt ausschließlich für PVE-UPS; andere Gäste behalten ihre bisherigen Mindestwerte, KitchenOwl nun mindestens 2 GB. Die Empfehlungen beruhen auf einer erfolgreichen RAM-Anpassung im laufenden Betrieb; Spitzenlast und frische Komplettinstallation sind nicht geprüft.
+- Installer-Info, Installationszusammenfassung und Dokumentation zeigen die neuen Empfehlungen; PVE-UPS-Zusammenfassung zeigt MiB statt auf 0 GB abgerundet.
 
 ## V198 · Windows-IPv6 und Paperless-GPU-Zeitzonenabgleich
 
@@ -160,7 +176,7 @@ Für die reine DNS-Nutzung über IPv6 erst die Erreichbarkeit von einem LAN-Clie
 
 ## V181 · KitchenOwl Einkaufslisten
 
-- KitchenOwl als optionale Docker-LXC-Anwendung mit mindestens 4 CPU-Kernen, 4 GB RAM und 16 GB Root-Disk, persistentem SQLite-Volume, zufälligem JWT-Schlüssel, deaktivierter offener Registrierung, Logrotation und lokalem HTTPS. ID/IP frei wählbar, Kollisionsschutz ohne Löschen bestehender Gäste. Dashboard-Link, Auto-Updater und externe URL-Auswahl mit Präfix shop integriert. Erstkonto lokal anlegen, danach externe URL aktivieren.
+- KitchenOwl als optionale Docker-LXC-Anwendung mit mindestens 4 CPU-Kernen, ursprünglich 4 GB RAM (ab V199 2 GB) und 16 GB Root-Disk, persistentem SQLite-Volume, zufälligem JWT-Schlüssel, deaktivierter offener Registrierung, Logrotation und lokalem HTTPS. ID/IP frei wählbar, Kollisionsschutz ohne Löschen bestehender Gäste. Dashboard-Link, Auto-Updater und externe URL-Auswahl mit Präfix shop integriert. Erstkonto lokal anlegen, danach externe URL aktivieren.
 
 ## V180 · Automatische SSD-Speichereinheiten
 
@@ -512,6 +528,11 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V199 · RAM-Standards und Installationsempfehlung
+
+- Neue RAM-Standards: Home Assistant 8 GB (fest), Paperless/Ollama 16 GB, Pi-hole 1 GB, Uptime Kuma 2 GB, Stirling PDF 4 GB, Vaultwarden 1 GB, KitchenOwl 2 GB, PVE-UPS 512 MiB; Windows weiterhin 8 GB. Speedtest Tracker und Scrutiny bleiben optional verfügbar.
+- 32 GB ohne Windows, 42 GB mit Windows. Bestehende Gäste und gespeicherte Profilwerte werden nicht automatisch verändert; keine Löschung und kein Neustart durch diese Versionsänderung. Die 512-MiB-Untergrenze gilt ausschließlich für PVE-UPS; andere Gäste behalten ihre bisherigen Mindestwerte, KitchenOwl nun mindestens 2 GB. Die Empfehlungen beruhen auf einer erfolgreichen RAM-Anpassung im laufenden Betrieb; Spitzenlast und frische Komplettinstallation sind nicht geprüft.
+
 ### V198 · Windows-IPv6 und Paperless-GPU-Zeitzonenabgleich
 
 - Windows-VMs werden von der Linux-spezifischen IPv6-Synchronisierung ausgenommen. Paperless mit Ollama-GPU-Override wird bei korrekten Zeitzonen ohne unnötige Warnung geprüft; echte Konfigurationsfehler bleiben sichtbar.
@@ -527,9 +548,5 @@ In beiden README-Dateien steht der Versionsverlauf am Ende, mit den fünf neuest
 ### V195 · Uhrzeitkorrektur und Live-Messdaten
 
 - Zukunftsdatierte Messwerte werden verlustfrei archiviert, Live-API und Zeitreihen filtern nach Serverzeit. CPU-Livewerte im 5-s-Takt, CPU-Verlauf und RAPL über monotone Messintervalle. Veraltete Werte werden eindeutig markiert; NVIDIA-DKMS-Header bei Standard-Kernel-Updates abgesichert.
-
-### V194 · GPU-Leistung, SMART und Schutzstatus
-
-- GPU-Anzeige mit Temperatur und Auslastung; NVIDIA-Leistung wird ohne Doppelzählung zur Teilmessung addiert. SSD-Lebensdauer und Fail2Ban-Rahmen korrigiert.
 
 **[Vollständige Versionshistorie](HISTORY.md)**

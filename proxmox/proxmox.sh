@@ -2,7 +2,7 @@
 set -Eeuo pipefail
 
 # =============================================================================
-# PROXMOX MODULARER KOMPLETT-INSTALLER V198
+# PROXMOX MODULARER KOMPLETT-INSTALLER V199
 # =============================================================================
 # HINWEIS: Diese Datei wird erzeugt. Quellen: proxmox/src/installer/
 #          Änderungen dort vornehmen, dann: python3 proxmox/build.py
@@ -1140,8 +1140,8 @@ run_install_step() {
 # =============================================================================
 
 TUI_AVAILABLE=0
-TUI_TITLE="PROXMOX INSTALLER V198"
-TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V198"
+TUI_TITLE="PROXMOX INSTALLER V199"
+TUI_BACKTITLE="Proxmox · Modularer Komplett-Installer V199"
 
 ensure_tui() {
     if command -v whiptail >/dev/null 2>&1; then
@@ -2055,7 +2055,7 @@ tui_main_menu() {
             result="$(
                 whiptail \
                     --backtitle "$TUI_BACKTITLE" \
-                    --title "HAUPTMENÜ · V198" \
+                    --title "HAUPTMENÜ · V199" \
                     --ok-button "Öffnen" \
                     --cancel-button "Beenden" \
                     --menu "${status}\n\nBereich auswählen" \
@@ -9034,7 +9034,7 @@ if os_mode in {
 payload = {
     "format": "pve-modular-setup-profile",
     "version": 1,
-    "installer_version": "V198",
+    "installer_version": "V199",
     "created": datetime.now().strftime(
         "%d.%m.%Y %H:%M:%S"
     ),
@@ -9367,13 +9367,18 @@ show_installer_info() {
     local info_text=""
     local network_prefix="${NETWORK_PREFIX:-192.168.178}"
 
-    info_text+="MINDEST-RESSOURCEN\n"
+    info_text+="INSTALLATIONSEMPFEHLUNG (HOST-RAM)\n"
+    info_text+="  Ohne Windows-VM: mindestens 32 GB RAM\n"
+    info_text+="  Mit zusätzlicher Windows-VM: mindestens 42 GB RAM\n"
+    info_text+="  Bei weiteren VMs / hoher KI-Last: 64 GB oder mehr empfohlen\n"
+    info_text+="  LXC-Limits sind keine RAM-Reservierungen; Last und Host-Reserve beachten.\n\n"
+    info_text+="MINDEST-RESSOURCEN PRO GAST\n"
     info_text+="  CPU: Standard mindestens 2 Kerne; PVE Exporter darf 1 Kern verwenden\n"
-    info_text+="  RAM: mindestens 1 GB\n"
+    info_text+="  RAM: mindestens 1 GB; PVE-UPS ab 512 MiB\n"
     info_text+="  Disk: absolute Untergrenze 2 GB; Docker-Dienste werden deutlich größer geplant\n"
     info_text+="  Docker: vor Installation >= 4 GB frei, vor Image-Pull >= 3 GB frei\n"
-    info_text+="  Home Assistant Standard: 64 GB\n"
-    info_text+="  Paperless/Ollama Standard: 64 GB\n"
+    info_text+="  Home Assistant: 8 GB RAM · 64 GB Disk\n"
+    info_text+="  Paperless/Ollama: 16 GB RAM · 64 GB Disk\n"
     info_text+="  PBS Standard: 128 GB\n\n"
 
     info_text+="PERMANENTER DOWNLOAD-CACHE\n"
@@ -9511,7 +9516,7 @@ refresh_secret_index_v107() {
     umask 077
     {
         echo "============================================================"
-        echo " PROXMOX INSTALLER V198 · SECRET-INDEX"
+        echo " PROXMOX INSTALLER V199 · SECRET-INDEX"
         echo "============================================================"
         echo "Erstellt: $(date '+%d.%m.%Y %H:%M:%S')"
         echo "Host:     $(hostname)"
@@ -11349,20 +11354,21 @@ ram_to_mb() {
 get_ram_mb() {
     local prompt="$1"
     local default_gb="$2"
+    local minimum_mb="${3:-$MIN_RAM_MB}"
     local raw mb
 
     while true; do
         raw="$(get_value "$prompt" "$default_gb")"
 
         if mb="$(ram_to_mb "$raw")"; then
-            if (( mb >= MIN_RAM_MB )); then
+            if (( mb >= minimum_mb )); then
                 printf '%s\n' "$mb"
                 return 0
             fi
         fi
 
-        warn "Ungültige RAM-Angabe. Mindestens 1 GB erforderlich." >&2
-        echo "Beispiele: 1 | 2 | 4 | 4G | 8GB | 2048M" >&2
+        warn "Ungültige RAM-Angabe. Mindestens ${minimum_mb} MiB erforderlich." >&2
+        echo "Beispiele: 1 | 2 | 4 | 4G | 8GB | 2048M | 512M (falls zulässig)" >&2
     done
 }
 
@@ -11434,6 +11440,7 @@ configure_optional_lxc_app() {
     local default_disk="$5"
     local recommended_disk="${6:-$MIN_DISK_GB}"
     local minimum_cores="${7:-$MIN_CPU_CORES}"
+    local minimum_memory="${8:-$MIN_RAM_MB}"
 
     [[ "$recommended_disk" =~ ^[0-9]+$ ]] || \
         die "${label}: ungültiger Disk-Richtwert '${recommended_disk}'."
@@ -11470,7 +11477,7 @@ configure_optional_lxc_app() {
 
     ref_ip="${ref_cidr%%/*}"
     ref_cores="$(get_cpu_cores "CPU-Kerne für ${label}" "$default_cores" "$minimum_cores")"
-    ref_memory="$(get_ram_mb "RAM für ${label} in GB" "$default_memory")"
+    ref_memory="$(get_ram_mb "RAM für ${label} in GB" "$default_memory" "$minimum_memory")"
     ref_disk="$(
         get_disk_gb \
             "Root-Disk für ${label} in GB" \
@@ -11747,7 +11754,7 @@ if (( INSTALL_HA )); then
     fi
 
     HA_CORES="$(get_cpu_cores "CPU-Kerne für Home Assistant" "8")"
-    HA_MEMORY="$(get_ram_mb "RAM für Home Assistant in GB" "16")"
+    HA_MEMORY="$(get_ram_mb "RAM für Home Assistant in GB" "8")"
     HA_DISK="$(get_disk_gb "System-Disk für Home Assistant in GB" "64" "64")"
 fi
 
@@ -11877,7 +11884,7 @@ if (( INSTALL_PIHOLE )); then
     PIHOLE_IP="${PIHOLE_CIDR%%/*}"
 
     PH_CORES="$(get_cpu_cores "CPU-Kerne für Pi-hole" "4")"
-    PH_MEMORY="$(get_ram_mb "RAM für Pi-hole in GB" "4")"
+    PH_MEMORY="$(get_ram_mb "RAM für Pi-hole in GB" "1")"
     PH_DISK="$(get_disk_gb "Root-Disk für Pi-hole in GB" "8" "8")"
 
     echo
@@ -12037,7 +12044,7 @@ MEALIE_DEFAULT_PASS="MyPassword"
 
 if (( INSTALL_UPTIME )); then
     header "UPTIME KUMA EINSTELLUNGEN"
-    configure_optional_lxc_app UPTIME "Uptime Kuma" 4 4 12 12
+    configure_optional_lxc_app UPTIME "Uptime Kuma" 4 2 12 12
 fi
 
 if (( INSTALL_VAULTWARDEN )); then
@@ -12083,7 +12090,7 @@ fi
 
 if (( INSTALL_STIRLING )); then
     header "STIRLING PDF EINSTELLUNGEN"
-    configure_optional_lxc_app STIRLING "Stirling PDF" 8 8 16 16
+    configure_optional_lxc_app STIRLING "Stirling PDF" 8 4 16 16
     STIRLING_ADMIN_PASS="$(openssl rand -hex 12)"
 fi
 
@@ -12126,10 +12133,14 @@ if (( INSTALL_KITCHENOWL )); then
     KITCHENOWL_IP="${KITCHENOWL_CIDR%%/*}"
     [[ -n "$KITCHENOWL_IP" ]] || die "KitchenOwl: IP fehlt."
     KITCHENOWL_CORES="$(get_cpu_cores "CPU-Kerne für KitchenOwl" 4 4)"
+    # V199: alte Profilantworten trotz aktualisierter Prompt-Beschriftung erhalten.
+    if [[ -n "${SETUP_PROFILE_VALUES[RAM für KitchenOwl in GB (mind. 4)]+set}" && -z "${SETUP_PROFILE_VALUES[RAM für KitchenOwl in GB (mind. 2)]+set}" ]]; then
+        SETUP_PROFILE_VALUES["RAM für KitchenOwl in GB (mind. 2)"]="${SETUP_PROFILE_VALUES[RAM für KitchenOwl in GB (mind. 4)]}"
+    fi
     while true; do
-        KITCHENOWL_MEMORY="$(get_ram_mb "RAM für KitchenOwl in GB (mind. 4)" 4)"
-        (( KITCHENOWL_MEMORY >= 4096 )) && break
-        warn "KitchenOwl benötigt mindestens 4 GB RAM."
+        KITCHENOWL_MEMORY="$(get_ram_mb "RAM für KitchenOwl in GB (mind. 2)" 2)"
+        (( KITCHENOWL_MEMORY >= 2048 )) && break
+        warn "KitchenOwl benötigt mindestens 2 GB RAM."
     done
     while true; do
         KITCHENOWL_DISK="$(get_disk_gb "Root-Disk für KitchenOwl in GB (mind. 16)" 16 16)"
@@ -12192,11 +12203,11 @@ if (( INSTALL_PVEUPS )); then
     if community_pve_ups_available; then
         ui_section "Empfohlener Standard"
         ui_kv "CPU" "2 Kerne"
-        ui_kv "RAM" "2 GB"
+        ui_kv "RAM" "512 MiB"
         ui_kv "Disk" "8 GB"
         ui_kv "Disk-Richtwert" "8 GB · V107 Sicherheitsreserve"
         ui_section_end
-        configure_optional_lxc_app PVEUPS "PVE-UPS" 2 2 8 8
+        configure_optional_lxc_app PVEUPS "PVE-UPS" 2 512M 8 8 2 512
         PVEUPS_ROOT_PASS="$(openssl rand -hex 12)"
     else
         if (( OPTIMAL_INSTALL )); then
@@ -12419,6 +12430,7 @@ if (( NEED_GUESTS )); then
 fi
 
 header "ZUSAMMENFASSUNG"
+ui_note "Host-RAM-Empfehlung: mindestens 32 GB, mit zusätzlicher Windows-VM mindestens 42 GB; mehr bei hoher KI-/VM-Last."
 
 echo "${BOLD}Die folgenden Komponenten werden mit diesen Einstellungen installiert:${RESET}"
 echo
@@ -12598,7 +12610,7 @@ fi
     "PVE-UPS" \
     "CT-ID" "$PVEUPS_ID" \
     "Web" "https://${PVEUPS_IP}/" \
-    "CPU / RAM" "${PVEUPS_CORES} / $((PVEUPS_MEMORY / 1024)) GB" \
+    "CPU / RAM" "${PVEUPS_CORES} / ${PVEUPS_MEMORY} MiB" \
     "Disk" "${PVEUPS_DISK} GB" \
     "Kategorie" "Extras" \
     "Setup" "NAS-NUT + Proxmox API-Token"

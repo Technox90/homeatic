@@ -4,7 +4,7 @@ Repository für Home Assistant, Proxmox VE, Pi-hole und die zugehörigen Homelab
 
 ## Aktueller Stand
 
-**Aktueller Stand: V198 · Proxmox Master Installer · 25.12.2026**
+**Aktueller Stand: V199 · Proxmox Master Installer · 29.12.2026**
 
 ➡️ **[Aktuelle Proxmox-Dokumentation](proxmox/README.md)**  
 ➡️ **[Vollständige Versionshistorie](proxmox/HISTORY.md)**
@@ -19,6 +19,16 @@ Bestehende Installationen: [einmalige Layout-Migration V164](proxmox/README.md#v
 | `proxmox/src/` | **Quellen** des Installers und des Dashboard-Moduls ([Aufbau](proxmox/src/README.md)); `proxmox.sh` und `modules/dashboard.sh` werden daraus erzeugt |
 | `dashboard/` | Dashboard-Basisquellen, Styles, JavaScript und neutrale Branding-Platzhalter |
 | `pihole/` | DNS-Einträge, Allow-/Blocklisten und Pi-hole-Daten |
+
+## Installationsempfehlung (Host-RAM)
+
+| Konfiguration | Empfohlener Mindest-RAM |
+|---|---:|
+| Proxmox mit Linux-Diensten und Home Assistant, ohne Windows-VM | 32 GB |
+| Zusätzlich mit Windows-VM | 42 GB |
+| Weitere VMs oder intensive KI-Nutzung | 64 GB oder mehr empfohlen |
+
+Die Werte sind Planungsempfehlungen, keine Installationssperren oder Garantie bei gleichzeitiger Spitzenlast. LXC-RAM-Limits sind keine vollständigen physischen Reservierungen. VM-RAM, Host-Reserve, zusätzliche Dienste und gleichzeitig geladene Ollama-Modelle berücksichtigen. Alle Gastwerte sind anpassbar.
 
 ## Proxmox Schnellinstallation
 
@@ -137,6 +147,11 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 
 ## Versionsverlauf – letzte 5 Versionen
 
+### V199 · RAM-Standards und Installationsempfehlung
+
+- Neue RAM-Standards: Home Assistant 8 GB (fest), Paperless/Ollama 16 GB, Pi-hole 1 GB, Uptime Kuma 2 GB, Stirling PDF 4 GB, Vaultwarden 1 GB, KitchenOwl 2 GB, PVE-UPS 512 MiB; Windows weiterhin 8 GB. Speedtest Tracker und Scrutiny bleiben optional verfügbar.
+- 32 GB ohne Windows, 42 GB mit Windows. Bestehende Gäste und gespeicherte Profilwerte werden nicht automatisch verändert; keine Löschung und kein Neustart durch diese Versionsänderung. Die 512-MiB-Untergrenze gilt ausschließlich für PVE-UPS; andere Gäste behalten ihre bisherigen Mindestwerte, KitchenOwl nun mindestens 2 GB. Die Empfehlungen beruhen auf einer erfolgreichen RAM-Anpassung im laufenden Betrieb; Spitzenlast und frische Komplettinstallation sind nicht geprüft.
+
 ### V198 · Windows-IPv6 und Paperless-GPU-Zeitzonenabgleich
 
 - Windows-VMs werden von der Linux-spezifischen IPv6-Synchronisierung ausgenommen. Paperless mit Ollama-GPU-Override wird bei korrekten Zeitzonen ohne unnötige Warnung geprüft; echte Konfigurationsfehler bleiben sichtbar.
@@ -152,9 +167,5 @@ Bei jeder neuen Installer-Version werden künftig gemeinsam aktualisiert:
 ### V195 · Uhrzeitkorrektur und Live-Messdaten
 
 - Zukunftsdatierte Messwerte werden verlustfrei archiviert, Live-API und Zeitreihen filtern nach Serverzeit. CPU-Livewerte im 5-s-Takt, CPU-Verlauf und RAPL über monotone Messintervalle. Veraltete Werte werden eindeutig markiert; NVIDIA-DKMS-Header bei Standard-Kernel-Updates abgesichert.
-
-### V194 · GPU-Leistung, SMART und Schutzstatus
-
-- GPU-Anzeige mit Temperatur und Auslastung; NVIDIA-Leistung wird ohne Doppelzählung zur Teilmessung addiert. SSD-Lebensdauer und Fail2Ban-Rahmen korrigiert.
 
 **[Vollständige Versionshistorie](proxmox/HISTORY.md)**

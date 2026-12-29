@@ -955,20 +955,21 @@ ram_to_mb() {
 get_ram_mb() {
     local prompt="$1"
     local default_gb="$2"
+    local minimum_mb="${3:-$MIN_RAM_MB}"
     local raw mb
 
     while true; do
         raw="$(get_value "$prompt" "$default_gb")"
 
         if mb="$(ram_to_mb "$raw")"; then
-            if (( mb >= MIN_RAM_MB )); then
+            if (( mb >= minimum_mb )); then
                 printf '%s\n' "$mb"
                 return 0
             fi
         fi
 
-        warn "Ungültige RAM-Angabe. Mindestens 1 GB erforderlich." >&2
-        echo "Beispiele: 1 | 2 | 4 | 4G | 8GB | 2048M" >&2
+        warn "Ungültige RAM-Angabe. Mindestens ${minimum_mb} MiB erforderlich." >&2
+        echo "Beispiele: 1 | 2 | 4 | 4G | 8GB | 2048M | 512M (falls zulässig)" >&2
     done
 }
 
@@ -1040,6 +1041,7 @@ configure_optional_lxc_app() {
     local default_disk="$5"
     local recommended_disk="${6:-$MIN_DISK_GB}"
     local minimum_cores="${7:-$MIN_CPU_CORES}"
+    local minimum_memory="${8:-$MIN_RAM_MB}"
 
     [[ "$recommended_disk" =~ ^[0-9]+$ ]] || \
         die "${label}: ungültiger Disk-Richtwert '${recommended_disk}'."
@@ -1076,7 +1078,7 @@ configure_optional_lxc_app() {
 
     ref_ip="${ref_cidr%%/*}"
     ref_cores="$(get_cpu_cores "CPU-Kerne für ${label}" "$default_cores" "$minimum_cores")"
-    ref_memory="$(get_ram_mb "RAM für ${label} in GB" "$default_memory")"
+    ref_memory="$(get_ram_mb "RAM für ${label} in GB" "$default_memory" "$minimum_memory")"
     ref_disk="$(
         get_disk_gb \
             "Root-Disk für ${label} in GB" \
