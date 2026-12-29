@@ -2,7 +2,7 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-Stand: 25.12.2026
+Stand: 29.12.2026
 
 Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens oder sonstige Secrets hier eintragen.
 
@@ -13,12 +13,14 @@ Diese Datei dient als Übergabe für einen neuen Chat. Keine Passwörter, Tokens
 - Master-Installer: `proxmox/proxmox.sh` (**erzeugt**, nicht direkt bearbeiten)
 - Quellen: `proxmox/src/installer/` und `proxmox/src/dashboard/`, eingebettete Skripte unter `payloads/`; Aufbau in `proxmox/src/README.md`
 - Version: nur `proxmox/VERSION`; danach `python3 proxmox/build.py` und Quellen + erzeugte Dateien gemeinsam committen
-- Aktueller Installationskandidat: V198
+- Aktueller Installationskandidat: V199
 - External-URL-Tool: `proxmox/tools/proxmox-external-urls`
 - Auto-Updater: `proxmox/tools/proxmox-auto-updater`
 - Dashboard-Modul: `proxmox/modules/dashboard.sh` (**erzeugt** aus `proxmox/src/dashboard/`)
 
 Produktive Namen und Pfade nicht ohne ausdrücklichen Wunsch ändern.
+
+V199: Neue RAM-Standards: Home Assistant 8 GB (fest), Paperless/Ollama 16 GB, Pi-hole 1 GB, Uptime Kuma 2 GB, Stirling PDF 4 GB, Vaultwarden 1 GB, KitchenOwl 2 GB, PVE-UPS 512 MiB; Windows weiterhin 8 GB. Speedtest Tracker und Scrutiny bleiben optional verfügbar. Host-RAM-Empfehlung 32 GB ohne Windows, 42 GB mit Windows, 64 GB+ bei intensiver KI-/VM-Last. Bestehende Gäste und gespeicherte Profilwerte werden nicht automatisch verändert; keine Löschung und kein Neustart durch diese Versionsänderung. Die 512-MiB-Untergrenze gilt ausschließlich für PVE-UPS; andere Gäste behalten ihre bisherigen Mindestwerte, KitchenOwl nun mindestens 2 GB. Die Empfehlungen beruhen auf einer erfolgreichen RAM-Anpassung im laufenden Betrieb; Spitzenlast und frische Komplettinstallation sind nicht geprüft. Alte KitchenOwl-Profilfrage wird auf neue Frage abgebildet; PVE-UPS 512M bleibt über den unveränderten Prompt editierbar, Ausgabe in MiB.
 
 V198: `ipv6_targets` überspringt explizite Windows-OSTypes und protokolliert INFO; kein Linux-Gastbefehl auf Windows. `DOCKER_ZONE_SCRIPT` erlaubt eine root-geschützte Basisdatei plus höchstens ein Override, akzeptiert alte Basis- und kombinierte Compose-Labels und meldet CURRENT bei korrekter effektiver und laufender Zeitzone. Änderungen mit Override nur beim bekannten Paperless/Ollama-GPU-Block, inklusive Vergleich des gesamten effektiven Compose-Modells und Rollback; unbekannte Overrides bei Schreibbedarf weiterhin MANUAL. `TOOLS_REF` nachgezogen, CI führt `test_managed_update_guards.py` aus. Lokale NVIDIA-Startkorrektur ist separat, wird nicht automatisch installiert; ein erfolgreicher Dienststart im laufenden Betrieb ersetzt keinen Neustarttest.
 

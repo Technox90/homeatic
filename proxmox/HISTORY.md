@@ -2,13 +2,20 @@
 
 > Datenschutz: Personenbezogene Angaben, produktive Domains, individuelle Kennzeichnungen in dieser Dokumentation wurden anonymisiert. Adressen aus 192.168.178.0/24 und example.com sind ausschließlich Dokumentationsbeispiele; vor der Ausführung durch eigene Werte ersetzen. Technische Abläufe bleiben erhalten.
 
-> **Aktueller Stand: V198 · 25.12.2026**  
+> **Aktueller Stand: V199 · 29.12.2026**
 > Diese Datei ist die sichtbare, vollständige Changelog-Dokumentation des im Repository nachvollziehbaren Installers. Neue Versionen werden immer **oben** ergänzt.  
 > Die formale, belastbare Versionshistorie dieses Repositorys beginnt bei **V113**; frühere Versionen werden nicht nachträglich erfunden.
 
 [Zur aktuellen Installer-Dokumentation](README.md)
 
 ---
+
+29.12.2026 – V199 · RAM-Standards und Installationsempfehlung
+------------------------------------------------------
+- Neue RAM-Standards: Home Assistant 8 GB (fest), Paperless/Ollama 16 GB, Pi-hole 1 GB, Uptime Kuma 2 GB, Stirling PDF 4 GB, Vaultwarden 1 GB, KitchenOwl 2 GB, PVE-UPS 512 MiB; Windows weiterhin 8 GB. Speedtest Tracker und Scrutiny bleiben optional verfügbar.
+- Host-RAM: mindestens 32 GB ohne Windows, mindestens 42 GB mit Windows, bei intensiver KI-/VM-Last 64 GB oder mehr empfohlen.
+- Bestehende Gäste und gespeicherte Profilwerte werden nicht automatisch verändert; keine Löschung und kein Neustart durch diese Versionsänderung. Die 512-MiB-Untergrenze gilt ausschließlich für PVE-UPS; andere Gäste behalten ihre bisherigen Mindestwerte, KitchenOwl nun mindestens 2 GB. Die Empfehlungen beruhen auf einer erfolgreichen RAM-Anpassung im laufenden Betrieb; Spitzenlast und frische Komplettinstallation sind nicht geprüft.
+- Validierung: RAM-Eingabe und Mindestwerte, neue Defaults, Profilkompatibilität, generierte Skripte und Bash-Syntax; CI prüft die Regression.
 
 25.12.2026 – V198 · Windows-IPv6 und Paperless-GPU-Zeitzonenabgleich
 ------------------------------------------------------
