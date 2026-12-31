@@ -1,2 +1,12 @@
 # Eigene Pi-hole-Blocklist
 # Eine Domain pro Zeile.
+
+adservice.google.com
+doubleclick.net
+googleadservices.com
+googlesyndication.com
+mcdp-nydc1.outbrain.com
+outbrain.com
+pagead2.googlesyndication.com
+taboola.com
+tagm.tchibo.de
